@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bailance | Veille des Procédures Collectives & Annonces Commerciales</title>
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Leaflet Map CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="logo-container">
+            <div class="logo-icon">
+              <!-- Custom Elegant Balance SVG -->
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="2" x2="12" y2="22"></line>
+                <line x1="5" y1="7" x2="19" y2="7"></line>
+                <path d="M5 7c0 4.5 1.5 6 3 6s3-1.5 3-6"></path>
+                <path d="M13 7c0 4.5 1.5 6 3 6s3-1.5 3-6"></path>
+                <path d="M2 22h20"></path>
+              </svg>
+            </div>
+            <span class="logo-text">Bailance</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav">
+          <div class="nav-section">
+            <a href="#" class="nav-item active" data-nav="radar">
+              <i data-lucide="radar"></i>
+              <span>Radar Procédures</span>
+            </a>
+            <a href="#" class="nav-item" data-nav="map">
+              <i data-lucide="map"></i>
+              <span>Cartographie</span>
+            </a>
+            <a href="#" class="nav-item" data-nav="watchlist">
+              <i data-lucide="bookmark"></i>
+              <span>Watchlist</span>
+              <span class="badge badge-accent" id="watchlist-count">0</span>
+            </a>
+            <a href="#" class="nav-item" data-nav="crm">
+              <i data-lucide="users"></i>
+              <span>CRM</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="sidebar-footer">
+          <a href="#" class="nav-item" id="btn-theme-toggle" title="Basculer le mode Sombre / Clair">
+            <i data-lucide="sun"></i>
+            <span>Mode Clair</span>
+          </a>
+          <a href="#" class="nav-item" id="btn-settings">
+            <i data-lucide="settings"></i>
+            <span>Paramètres</span>
+          </a>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+      <main class="main-content">
+        <!-- TOP DECK (KPI CARDS) -->
+        <header class="dashboard-header">
+          <div class="header-welcome">
+            <h1>Tableau de Bord</h1>
+            <p>Veille BODACC en temps réel pour la détection d'opportunités et de risques</p>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-card" id="kpi-card-total" style="cursor: pointer;" title="Filtrer par : Toutes les procédures">
+              <div class="kpi-header">
+                <span class="kpi-title">Cibles Actives</span>
+                <i data-lucide="trending-up" class="kpi-icon text-primary"></i>
+              </div>
+              <div class="kpi-value" id="kpi-total">--</div>
+              <div class="kpi-subtext">Procédures collectives détectées</div>
+            </div>
+
+            <div class="kpi-card" id="kpi-card-update">
+              <div class="kpi-header">
+                <span class="kpi-title">Dernière Mise à Jour</span>
+                <i data-lucide="calendar" class="kpi-icon text-gold"></i>
+              </div>
+              <div class="kpi-value value-small" id="kpi-last-update">--</div>
+              <div class="kpi-subtext">Date de parution la plus récente</div>
+            </div>
+
+            <div class="kpi-card" id="kpi-card-liquidations" style="cursor: pointer;" title="Filtrer par : Liquidations">
+              <div class="kpi-header">
+                <span class="kpi-title">Liquidations</span>
+                <i data-lucide="alert-octagon" class="kpi-icon text-danger"></i>
+              </div>
+              <div class="kpi-value" id="kpi-liquidations">--</div>
+              <div class="kpi-subtext" id="kpi-liq-sub">Chargement...</div>
+            </div>
+
+            <div class="kpi-card" id="kpi-card-others" style="cursor: pointer;" title="Filtrer par : Autres Procédures">
+              <div class="kpi-header">
+                <span class="kpi-title">Autres Procédures</span>
+                <i data-lucide="shield-alert" class="kpi-icon text-warning"></i>
+              </div>
+              <div class="kpi-value" id="kpi-others">--</div>
+              <div class="kpi-subtext" id="kpi-others-sub">Sauvegardes et redressements</div>
+            </div>
+          </div>
+        </header>
+
+        <!-- FILTERS & CONTROL BAR -->
+        <section class="control-panel">
+          <!-- Main procedure tabs -->
+          <div class="tabs-container">
+            <button class="tab-btn active" data-filter="all">Tous</button>
+            <button class="tab-btn" data-filter="liquidation">Liquidation</button>
+            <button class="tab-btn" data-filter="redressement">Redressement</button>
+            <button class="tab-btn" data-filter="sauvegarde">Sauvegarde</button>
+            <button class="tab-btn" data-filter="autres">Autres</button>
+          </div>
+
+          <!-- Advanced Filters Row -->
+          <div class="filters-row">
+            <div class="search-wrapper">
+              <i data-lucide="search" class="search-icon"></i>
+              <input type="text" id="search-input" placeholder="Rechercher une société, SIREN, ville, code postal..." />
+            </div>
+
+            <div class="select-wrapper">
+              <select id="region-select">
+                <option value="">Toutes les Régions</option>
+                <option value="11">Île-de-France</option>
+                <option value="24">Centre-Val de Loire</option>
+                <option value="27">Bourgogne-Franche-Comté</option>
+                <option value="28">Normandie</option>
+                <option value="32">Hauts-de-France</option>
+                <option value="44">Grand Est</option>
+                <option value="52">Pays de la Loire</option>
+                <option value="53">Bretagne</option>
+                <option value="75">Nouvelle-Aquitaine</option>
+                <option value="76">Occitanie</option>
+                <option value="84">Auvergne-Rhône-Alpes</option>
+                <option value="93">Provence-Alpes-Côte d'Azur</option>
+                <option value="94">Corse</option>
+              </select>
+            </div>
+
+            <div class="select-wrapper">
+              <select id="family-select">
+                <option value="collective">Procédures collectives (Par défaut)</option>
+                <option value="dpc">Dépôts des comptes</option>
+                <option value="modification">Modifications diverses</option>
+                <option value="creation">Créations d'entreprises</option>
+                <option value="radiation">Radiations</option>
+                <option value="vente">Ventes et cessions</option>
+                <option value="all_families">Toutes les annonces BODACC</option>
+              </select>
+            </div>
+
+            <div class="date-wrapper">
+              <input type="date" id="date-start" placeholder="Date Début" title="Date de début de parution" />
+              <span class="date-separator">à</span>
+              <input type="date" id="date-end" placeholder="Date Fin" title="Date de fin de parution" />
+            </div>
+
+            <button class="btn btn-secondary" id="btn-reset" title="Réinitialiser tous les filtres">
+              <i data-lucide="rotate-ccw"></i>
+              <span>Réinitialiser</span>
+            </button>
+          </div>
+
+          <!-- Metadata info bar -->
+          <div class="metadata-bar">
+            <div class="info-tag">
+              <i data-lucide="info"></i>
+              <span>Accès complet et illimité. Les données proviennent directement de l'API bodacc.fr.</span>
+            </div>
+            <!-- Counter of items matching active filters -->
+            <div class="result-count" style="display: flex; align-items: center; gap: 8px;">
+              <span class="badge badge-accent" id="active-filters-count" style="font-size: 13px; padding: 4px 10px;">0</span>
+              <span style="font-weight: 600;">entrées trouvées</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- TABLE WORKSPACE -->
+        <section class="table-container" id="table-workspace">
+          <table class="annonces-table">
+            <thead>
+              <tr>
+                <th style="width: 110px;" class="sortable" data-sort="dateparution">
+                  Date pub. <i data-lucide="arrow-down-narrow-wide" class="sort-icon active"></i>
+                </th>
+                <th>Entreprise</th>
+                <th style="width: 70px;" class="col-forme">Forme</th>
+                <th style="width: 180px;" class="col-ape">Activité (APE)</th>
+                <th>Procédure</th>
+                <th style="width: 110px;" class="col-dept">Département</th>
+                <th style="width: 80px;" class="col-effectif">Effectif</th>
+                <th style="width: 200px;" class="col-admin">Administrateur / Mandataire</th>
+                <th style="width: 80px;" class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="table-body">
+              <tr class="table-placeholder">
+                <td colspan="9">
+                  <div class="loading-state">
+                    <div class="spinner"></div>
+                    <span>Chargement des parutions en cours...</span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- MAP CONTAINER (HIDDEN BY DEFAULT) -->
+        <section class="map-workspace" id="map-workspace" style="display: none; padding: 0;">
+          <div id="leaflet-map" style="height: calc(100vh - 240px); min-height: 550px; border-radius: var(--border-radius); border: 1px solid var(--border-color); background-color: var(--bg-card); width: 100%;"></div>
+        </section>
+
+        <!-- PAGINATION BAR -->
+        <footer class="pagination-footer">
+          <div class="pagination-info">
+            Affichage de <span id="pagination-range">0-0</span> sur <span id="pagination-total">0</span> annonces
+          </div>
+          <div class="pagination-controls">
+            <button class="btn btn-pagination" id="btn-prev" disabled>
+              <i data-lucide="chevron-left"></i>
+            </button>
+            <div class="pagination-pages" id="pagination-pages"></div>
+            <button class="btn btn-pagination" id="btn-next" disabled>
+              <i data-lucide="chevron-right"></i>
+            </button>
+          </div>
+        </footer>
+      </main>
+
+      <!-- DETAIL DRAWER (SLIDE-OUT PANEL) -->
+      <div class="drawer-overlay" id="detail-drawer-overlay"></div>
+      <div class="drawer" id="detail-drawer">
+        <div class="drawer-header">
+          <div class="drawer-title-area">
+            <span class="drawer-pretitle" id="drawer-pretitle">Détails de l'annonce</span>
+            <h2 class="drawer-title" id="drawer-company-name">SAS SOCIETE EXEMPLE</h2>
+          </div>
+          <button class="btn-close-drawer" id="btn-close-drawer">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <div class="drawer-content" id="drawer-content"></div>
+
+        <div class="drawer-footer">
+          <button class="btn btn-secondary" id="btn-watchlist-toggle">
+            <i data-lucide="bookmark"></i>
+            <span id="watchlist-toggle-text">Ajouter à la Watchlist</span>
+          </button>
+          <a href="#" target="_blank" class="btn btn-primary" id="btn-external-link">
+            <span>Voir sur BODACC.fr</span>
+            <i data-lucide="external-link"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL PARAMETRES -->
+    <div class="modal-overlay" id="settings-modal-overlay">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>Paramètres du compte</h3>
+          <button class="btn-close-modal" id="btn-close-modal"><i data-lucide="x"></i></button>
+        </div>
+        <div class="modal-body">
+          <div class="settings-group">
+            <h4>Configuration de l'API BODACC</h4>
+            <p class="settings-desc">Ajustez le nombre d'éléments chargés par page.</p>
+            <div class="form-row">
+              <label for="api-limit">Limite de résultats par page :</label>
+              <select id="api-limit">
+                <option value="20">20 annonces</option>
+                <option value="50">50 annonces</option>
+                <option value="100" selected>100 annonces (Conseillé)</option>
+              </select>
+            </div>
+          </div>
+          <div class="settings-group" style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+            <h4>Intégrations API & Registres</h4>
+            <p class="settings-desc">Sélectionnez et configurez vos sources d'enrichissement d'informations.</p>
+            
+            <div class="form-row" style="margin-bottom: 12px;">
+              <label for="api-pappers-key">Clé API Pappers (limité/payant) :</label>
+              <input type="password" id="api-pappers-key" placeholder="Votre clé API..." style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-main); font-family: var(--font-main);" />
+            </div>
+            
+
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" id="btn-save-settings">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
