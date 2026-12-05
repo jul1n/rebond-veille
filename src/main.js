@@ -1,6 +1,18 @@
 // Import Styles
 import './style.css';
 
+// Migration des anciennes clés « bailance_* » (avant le renommage en Rebond) :
+// copie une fois chaque valeur vers « rebond_* », puis supprime l'ancienne clé.
+['watchlist', 'theme', 'pappers_key', 'siren_ape_cache'].forEach((suffix) => {
+  const oldKey = `bailance_${suffix}`;
+  const newKey = `rebond_${suffix}`;
+  const oldValue = localStorage.getItem(oldKey);
+  if (oldValue !== null) {
+    if (localStorage.getItem(newKey) === null) localStorage.setItem(newKey, oldValue);
+    localStorage.removeItem(oldKey);
+  }
+});
+
 // Global Application State
 const state = {
   activeTab: 'all',          // 'all', 'liquidation', 'redressement', 'sauvegarde', 'autres'
@@ -16,13 +28,13 @@ const state = {
   records: [],
   totalCount: 0,
   loading: false,
-  watchlist: JSON.parse(localStorage.getItem('bailance_watchlist') || '[]'),
+  watchlist: JSON.parse(localStorage.getItem('rebond_watchlist') || '[]'),
   currentNav: 'radar',       // 'radar', 'map', 'watchlist', 'crm'
-  theme: localStorage.getItem('bailance_theme') || 'light', // default to light mode
+  theme: localStorage.getItem('rebond_theme') || 'light', // default to light mode
   selectedRecord: null,
-  pappersApiKey: localStorage.getItem('bailance_pappers_key') || '',
+  pappersApiKey: localStorage.getItem('rebond_pappers_key') || '',
   codesNaf: {},
-  sirenApeCache: JSON.parse(localStorage.getItem('bailance_siren_ape_cache') || '{}')
+  sirenApeCache: JSON.parse(localStorage.getItem('rebond_siren_ape_cache') || '{}')
 };
 
 // Leaflet Map instance
@@ -87,7 +99,7 @@ async function fetchApeLabel(siren) {
           const label = state.codesNaf[apeCode] || state.codesNaf[apeCode.replace('.', '')] || apeCode;
           const fullLabel = `${apeCode} - ${label}`;
           state.sirenApeCache[cleanSiren] = fullLabel;
-          localStorage.setItem('bailance_siren_ape_cache', JSON.stringify(state.sirenApeCache));
+          localStorage.setItem('rebond_siren_ape_cache', JSON.stringify(state.sirenApeCache));
           return fullLabel;
         }
       }
@@ -231,7 +243,7 @@ function setupNavigation() {
         renderWatchlist();
       } else if (state.currentNav === 'crm') {
         tableWorkspace.style.display = 'block';
-        tableTitle.textContent = 'CRM Bailance';
+        tableTitle.textContent = 'CRM Rebond';
         tableDesc.textContent = 'Gérez vos opportunités, vos relances et le rachat d\'actifs';
         renderCrmMock();
       }
@@ -242,7 +254,7 @@ function setupNavigation() {
   document.getElementById('btn-theme-toggle').addEventListener('click', (e) => {
     e.preventDefault();
     state.theme = state.theme === 'light' ? 'dark' : 'light';
-    localStorage.setItem('bailance_theme', state.theme);
+    localStorage.setItem('rebond_theme', state.theme);
     applyTheme();
   });
 }
@@ -436,7 +448,7 @@ function setupActionHandlers() {
       showNotification("Retiré de la watchlist !");
     }
     
-    localStorage.setItem('bailance_watchlist', JSON.stringify(state.watchlist));
+    localStorage.setItem('rebond_watchlist', JSON.stringify(state.watchlist));
     updateWatchlistBadge();
     updateDrawerWatchlistButtonState();
 
@@ -477,7 +489,7 @@ function setupSettingsModal() {
     state.limit = limit;
     state.pappersApiKey = pappersKey;
     
-    localStorage.setItem('bailance_pappers_key', pappersKey);
+    localStorage.setItem('rebond_pappers_key', pappersKey);
     
     closeModal();
     showNotification("Paramètres enregistrés.");
