@@ -1,5 +1,6 @@
 // Import Styles
 import './style.css';
+import './opportunities.js';
 
 // Migration des anciennes clés « bailance_* » (avant le renommage en Rebond) :
 // copie une fois chaque valeur vers « rebond_* », puis supprime l'ancienne clé.

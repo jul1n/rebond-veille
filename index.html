@@ -127,6 +127,14 @@
           </div>
           <p>Recherches externes : pour Bpifrance, précisez la ville et l’activité sur le site. Le radar ci-dessous reste consacré aux annonces BODACC.</p>
         </section>
+
+        <section class="opportunity-sources" aria-labelledby="sync-title">
+          <div class="sources-heading"><h2 id="sync-title">Relevés des commerces et locaux</h2>
+          <button type="button" class="btn btn-secondary" id="btn-reload-opportunities">Recharger les relevés</button></div>
+          <p id="opportunities-updated" role="status">Chargement des relevés…</p>
+          <div id="opportunities-list" class="source-grid"></div>
+          <a href="./data/opportunities.json" download="rebond-opportunites.json">Télécharger le JSON</a>
+        </section>
         <!-- FILTERS & CONTROL BAR -->
         <section class="control-panel">
           <!-- Main procedure tabs -->
@@ -345,7 +353,7 @@
         <article class="source-card"><h3>Pappers</h3><span class="source-kind">Complément facultatif · clé personnelle</span><p>L’application prévoit un enrichissement financier si une clé est renseignée et si les données publiques sont insuffisantes. Les appels peuvent consommer les crédits du compte. L’intégration actuelle reste à valider ; la présence d’une clé ne garantit pas la récupération des comptes.</p><a href="https://www.pappers.fr/api" target="_blank" rel="noopener noreferrer">Consulter la source ↗</a></article>
         <article class="source-card"><h3>Référentiel NAF · SocialGouv</h3><span class="source-kind">Libellés d’activité</span><p>Ce référentiel traduit les codes NAF/APE en libellés lisibles. Un code APE ne suffit pas à identifier une boutique bio : il faut vérifier l’activité et l’annonce.</p><a href="https://github.com/SocialGouv/codes-naf" target="_blank" rel="noopener noreferrer">Consulter la source ↗</a></article>
       </div>
-      <p class="sources-note">Bpifrance et Geolocaux ouvrent leurs propres recherches : leurs annonces ne sont pas importées dans le tableau et les filtres Rebond ne leur sont pas transmis. Les indicateurs du haut restent des statistiques BODACC nationales sur les 30 derniers jours.</p>
+      <p class="sources-note">Des relevés JSON ciblés sont affichés séparément du radar BODACC, avec la date de collecte. Geolocaux : locations à Neuilly ; Bpifrance : mot-clé bio dans le 92. Les annonces voisines et expirées Geolocaux sont exclues. Les filtres du radar ne modifient pas ces relevés. Une erreur de collecte conserve le dernier relevé réussi. Les indicateurs du haut restent des statistiques BODACC nationales sur les 30 derniers jours.</p>
       <p class="sources-note">La carte place les annonces approximativement par département. Les effectifs absents sont indiqués comme non renseignés.</p>
     </dialog>
 
