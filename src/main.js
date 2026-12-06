@@ -25,15 +25,13 @@ const state = {
   family: 'collective',      // 'collective', 'dpc', 'modification', 'creation', 'radiation', 'vente', 'all_families'
   dateStart: '',
   dateEnd: '',
-  limit: 100,                // Set default page limit to 100
+  limit: 20,                 // 20 annonces par page : la page reste lisible
   offset: 0,
   sortField: 'dateparution',
   sortOrder: 'desc',
   records: [],
   totalCount: 0,
   loading: false,
-  watchlist: JSON.parse(localStorage.getItem('rebond_watchlist') || '[]'),
-  currentNav: 'radar',       // 'radar', 'map', 'watchlist', 'crm'
   theme: localStorage.getItem('rebond_theme') || 'light', // default to light mode
   selectedRecord: null,
   pappersApiKey: localStorage.getItem('rebond_pappers_key') || '',
@@ -56,8 +54,6 @@ function loadSirenApeCache() {
 }
 
 // Leaflet Map instance
-let mapInstance = null;
-let mapMarkersGroup = null;
 
 // Approximate Coordinates of French Departments for Map Visualisation
 const DEPT_COORDS = {
@@ -179,16 +175,13 @@ document.addEventListener('DOMContentLoaded', () => {
   setupFilterHandlers();
   setupActionHandlers();
   setupSettingsModal();
-  setupSourcesDialog();
-  setupKpiClickHandlers();
 
   // Load initial settings
   document.getElementById('api-limit').value = state.limit;
-  updateWatchlistBadge();
 
   // Load stats & data
   loadCodesNaf().then(() => {
-    fetchKpiStats();
+    fetchFreshness();
     fetchRecords();
   });
 });
@@ -212,67 +205,8 @@ function applyTheme() {
   }
 }
 
-// Setup sidebar navigation clicks
+// Theme toggle button
 function setupNavigation() {
-  const navItems = document.querySelectorAll('.sidebar-nav .nav-item');
-  navItems.forEach(item => {
-    item.addEventListener('click', (e) => {
-      e.preventDefault();
-      
-      const navTarget = item.getAttribute('data-nav');
-      if (!navTarget) return;
-
-      navItems.forEach(nav => nav.classList.remove('active'));
-      item.classList.add('active');
-      
-      state.currentNav = navTarget;
-      
-      // Select main panels
-      const controlPanel = document.querySelector('.control-panel');
-      const tableWorkspace = document.getElementById('table-workspace');
-      const mapWorkspace = document.getElementById('map-workspace');
-      const paginationFooter = document.querySelector('.pagination-footer');
-      const dashboardHeader = document.querySelector('.dashboard-header');
-      const tableTitle = document.querySelector('.header-welcome h1');
-      const tableDesc = document.querySelector('.header-welcome p');
-
-      // Hide all by default
-      controlPanel.style.display = 'none';
-      tableWorkspace.style.display = 'none';
-      mapWorkspace.style.display = 'none';
-      paginationFooter.style.display = 'none';
-      dashboardHeader.style.display = 'flex'; // show kpis on other tabs
-
-      if (state.currentNav === 'radar') {
-        controlPanel.style.display = 'flex';
-        tableWorkspace.style.display = 'block';
-        paginationFooter.style.display = 'flex';
-        tableTitle.textContent = 'Pour Alexandre';
-        tableDesc.textContent = 'Veille des commerces — Neuilly-sur-Seine par défaut';
-        fetchRecords();
-      } else if (state.currentNav === 'map') {
-        controlPanel.style.display = 'flex'; // Show same filters as radar on the map view!
-        dashboardHeader.style.display = 'none'; // Hide big header to maximize map size
-        mapWorkspace.style.display = 'flex';
-        initMap();
-        setTimeout(() => {
-          if (mapInstance) mapInstance.invalidateSize();
-        }, 100);
-        renderMapMarkers();
-      } else if (state.currentNav === 'watchlist') {
-        tableWorkspace.style.display = 'block';
-        tableTitle.textContent = 'Votre Watchlist';
-        tableDesc.textContent = 'Suivez et surveillez vos entreprises cibles mises de côté';
-        renderWatchlist();
-      } else if (state.currentNav === 'crm') {
-        tableWorkspace.style.display = 'block';
-        tableTitle.textContent = 'CRM Rebond';
-        tableDesc.textContent = 'Gérez vos opportunités, vos relances et le rachat d\'actifs';
-        renderCrmMock();
-      }
-    });
-  });
-
   // Theme Toggle Button
   document.getElementById('btn-theme-toggle').addEventListener('click', (e) => {
     e.preventDefault();
@@ -424,37 +358,6 @@ function setupFilterHandlers() {
   });
 }
 
-// KPI Tiles Click Handlers
-function setupKpiClickHandlers() {
-  const tabBtns = document.querySelectorAll('.tab-btn');
-  
-  const triggerTabFilter = (filterName) => {
-    // Switch navigation to radar if we are on Map/Watchlist
-    if (state.currentNav !== 'radar') {
-      const radarNavItem = document.querySelector('.sidebar-nav [data-nav="radar"]');
-      if (radarNavItem) radarNavItem.click();
-    }
-
-    tabBtns.forEach(btn => {
-      if (btn.getAttribute('data-filter') === filterName) {
-        btn.click();
-      }
-    });
-  };
-
-  document.getElementById('kpi-card-total').addEventListener('click', () => {
-    triggerTabFilter('all');
-  });
-
-  document.getElementById('kpi-card-liquidations').addEventListener('click', () => {
-    triggerTabFilter('liquidation');
-  });
-
-  document.getElementById('kpi-card-others').addEventListener('click', () => {
-    triggerTabFilter('autres');
-  });
-}
-
 // Action button handlers (close drawer, pagination, etc.)
 function setupActionHandlers() {
   // Drawer close
@@ -481,28 +384,6 @@ function setupActionHandlers() {
     if (state.offset + state.limit < state.totalCount) {
       state.offset += state.limit;
       fetchRecords();
-    }
-  });
-
-  // Watchlist toggle from drawer
-  document.getElementById('btn-watchlist-toggle').addEventListener('click', () => {
-    if (!state.selectedRecord) return;
-    
-    const index = state.watchlist.findIndex(r => r.id === state.selectedRecord.id);
-    if (index === -1) {
-      state.watchlist.push(state.selectedRecord);
-      showNotification("Ajouté à la watchlist !");
-    } else {
-      state.watchlist.splice(index, 1);
-      showNotification("Retiré de la watchlist !");
-    }
-    
-    localStorage.setItem('rebond_watchlist', JSON.stringify(state.watchlist));
-    updateWatchlistBadge();
-    updateDrawerWatchlistButtonState();
-
-    if (state.currentNav === 'watchlist') {
-      renderWatchlist();
     }
   });
 }
@@ -544,11 +425,8 @@ function setupSettingsModal() {
     showNotification("Paramètres enregistrés.");
     
     // Refresh
-    fetchKpiStats();
-    if (state.currentNav === 'radar') {
-      state.offset = 0;
-      fetchRecords();
-    }
+    state.offset = 0;
+    fetchRecords();
   });
 
 
@@ -605,50 +483,30 @@ function buildWhereClause() {
   return clauses.length > 0 ? clauses.join(' AND ') : '';
 }
 
-// Fetch KPI statistics from API
-async function fetchKpiStats() {
+// Fraîcheur du BODACC : date de la parution la plus récente, toutes annonces confondues.
+async function fetchFreshness() {
+  const badge = document.getElementById('fresh-bodacc');
+  const line = document.getElementById('search-freshness');
   try {
-    const today = new Date();
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(today.getDate() - 30);
-    const dateStr = thirtyDaysAgo.toISOString().split('T')[0];
-
-    // Query for total active targets (Collective procedures in last 30 days - ONLY OPENINGS)
-    const totalResult = await fetchWithFallback({
-      where: `familleavis="collective" AND dateparution >= "${dateStr}" AND jugement LIKE "*ouverture*"`,
-      limit: 0
-    });
-    document.getElementById('kpi-total').textContent = totalResult.data.total_count ? totalResult.data.total_count.toLocaleString() : '0';
-
-    // Last update (Newest record)
-    const newestResult = await fetchWithFallback({
-      where: `familleavis="collective" AND jugement LIKE "*ouverture*"`,
-      order_by: 'dateparution desc',
-      limit: 1
-    });
-    if (newestResult.data.results && newestResult.data.results[0]) {
-      const parsedDate = formatDate(newestResult.data.results[0].dateparution);
-      document.getElementById('kpi-last-update').textContent = parsedDate;
+    const { data } = await fetchWithFallback({ order_by: 'dateparution desc', limit: 1, select: 'dateparution' });
+    const latest = data.results?.[0]?.dateparution;
+    if (!latest) throw new Error('Aucune parution');
+    const ageDays = Math.floor((Date.now() - Date.parse(latest)) / 86400000);
+    const label = formatDate(latest);
+    // Le BODACC paraît du mardi au samedi : 4 jours sans parution restent normaux.
+    const fresh = ageDays <= 4;
+    if (badge) {
+      badge.textContent = fresh ? `À jour · ${label}` : `Dernière parution : ${label}`;
+      badge.classList.add(fresh ? 'is-fresh' : 'is-stale');
     }
-
-    // Liquidations
-    const liqResult = await fetchWithFallback({
-      where: `familleavis="collective" AND dateparution >= "${dateStr}" AND jugement LIKE "*ouverture*liquidation*"`,
-      limit: 0
-    });
-    document.getElementById('kpi-liquidations').textContent = liqResult.data.total_count ? liqResult.data.total_count.toLocaleString() : '0';
-    document.getElementById('kpi-liq-sub').textContent = "Sur les 30 derniers jours";
-
-    // Others (Redressements + Sauvegardes)
-    const othersResult = await fetchWithFallback({
-      where: `familleavis="collective" AND dateparution >= "${dateStr}" AND (jugement LIKE "*ouverture*redressement*" OR jugement LIKE "*ouverture*sauvegarde*")`,
-      limit: 0
-    });
-    document.getElementById('kpi-others').textContent = othersResult.data.total_count ? othersResult.data.total_count.toLocaleString() : '0';
-    document.getElementById('kpi-others-sub').textContent = "Redressements & Sauvegardes";
-
+    if (line) {
+      line.textContent = `Dernière parution BODACC : ${label}` +
+        (fresh ? ' · source à jour.' : ` · aucune parution depuis ${ageDays} jours, vérifier sur bodacc.fr.`);
+    }
   } catch (err) {
-    console.error("Error fetching KPI stats:", err);
+    console.error('Fraîcheur BODACC indisponible:', err);
+    if (badge) { badge.textContent = 'Indisponible'; badge.classList.add('is-error'); }
+    if (line) line.textContent = 'Impossible de joindre le BODACC pour le moment : la recherche peut échouer.';
   }
 }
 
@@ -681,14 +539,11 @@ async function fetchRecords() {
     if (source === 'local_parquet') {
       infoTagText.innerHTML = `<strong>Base de données locale active (Parquet)</strong> : Chargement instantané de 100% de vos données.`;
     } else {
-      infoTagText.textContent = "Accès complet et illimité. Les données proviennent directement de l'API bodacc.fr.";
+      infoTagText.textContent = "Annonces légales officielles (BODACC, interrogé en direct). Une procédure collective est une piste à approcher, pas une offre de vente ni un local disponible.";
     }
 
     renderTable();
     updatePaginationControls();
-    if (state.currentNav === 'map') {
-      renderMapMarkers();
-    }
 
   } catch (err) {
     console.error("Fetch records error:", err);
@@ -790,7 +645,7 @@ function renderTable() {
 
   // Global helper for opening record from action button
   window.openRecordDetail = (id) => {
-    const rec = state.records.find(r => r.id === id) || state.watchlist.find(r => r.id === id);
+    const rec = state.records.find(r => r.id === id);
     if (rec) openDetailDrawer(rec);
   };
 
@@ -798,265 +653,6 @@ function renderTable() {
 
   if (window.lucide) {
     window.lucide.createIcons();
-  }
-}
-
-// Render local watchlist items
-function renderWatchlist() {
-  document.getElementById('active-filters-count').textContent = state.watchlist.length.toString();
-  const tbody = document.getElementById('table-body');
-  tbody.innerHTML = '';
-
-  if (state.watchlist.length === 0) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="9" class="text-center" style="padding: 40px; text-align: center; color: var(--text-muted);">
-          <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
-            <i data-lucide="bookmark" style="width: 32px; height: 32px; color: var(--text-dimmed);"></i>
-            <span>Votre watchlist est vide. Cliquez sur un dossier pour le mettre de côté.</span>
-          </div>
-        </td>
-      </tr>
-    `;
-    if (window.lucide) window.lucide.createIcons();
-    return;
-  }
-
-  state.watchlist.forEach(record => {
-    const tr = document.createElement('tr');
-    tr.addEventListener('click', () => openDetailDrawer(record));
-
-    const dateFormatted = formatDate(record.dateparution);
-    const parsedPersonnes = safeParseJSON(record.listepersonnes);
-    const name = record.commercant || parsedPersonnes?.personne?.denomination || 'Dénomination inconnue';
-    const formAbbreviation = getLegalFormAbbreviation(parsedPersonnes?.personne?.formeJuridique || record.formeJuridique);
-    
-    let siren = '---';
-    if (record.registre && record.registre[0]) {
-      siren = formatSiren(record.registre[0]);
-    }
-
-    const procTag = getProcedureTag(record);
-    const departement = record.departement_nom_officiel ? `${record.numerodepartement} - ${record.departement_nom_officiel}` : `Dép. ${record.numerodepartement}`;
-    
-    const textToSearch = `${record.jugement || ''} ${record.modificationsgenerales || ''}`;
-    const adminName = extractAdministrator(textToSearch);
-    const effectif = getEffectif(record, parsedPersonnes);
-
-    tr.innerHTML = `
-      <td>${dateFormatted}</td>
-      <td>
-        <div class="company-cell">
-          <div class="company-name">
-            <span class="dot-indicator dot-active"></span>
-            <span>${name}</span>
-          </div>
-          <div class="company-details-row">
-            ${record.ville || '---'}
-            <span class="mobile-only-detail" style="display: none; font-size: 11px; margin-top: 4px; color: var(--text-muted); font-weight: 500;">
-              ${formAbbreviation} | Dép. ${record.numerodepartement} | Eff: ${effectif}
-            </span>
-            <span class="mobile-only-detail ape-placeholder" data-siren="${siren}" style="display: none; font-size: 11px; margin-top: 2px; color: var(--text-dimmed); font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 250px;">Chargement APE...</span>
-          </div>
-        </div>
-      </td>
-      <td class="col-forme"><span class="badge-form">${formAbbreviation}</span></td>
-      <td class="col-ape"><span class="siren-number ape-placeholder" data-siren="${siren}" style="font-size: 12px; font-weight: 500; display: inline-block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Chargement APE...</span></td>
-      <td>${procTag}</td>
-      <td class="col-dept">${departement}</td>
-      <td class="col-effectif" style="font-weight: 500; text-align: center;">${effectif}</td>
-      <td class="col-admin" style="font-size: 13px; color: var(--accent); font-weight: 500;">${adminName}</td>
-      <td class="text-right">
-        <button class="btn btn-secondary" style="padding: 6px; min-width: auto; border-radius: 6px;" title="Détails" onclick="event.stopPropagation(); window.openRecordDetail('${record.id}')">
-          <i data-lucide="eye" style="width: 14px; height: 14px;"></i>
-        </button>
-      </td>
-    `;
-    tbody.appendChild(tr);
-  });
-
-  resolveApePlaceholders();
-
-  if (window.lucide) window.lucide.createIcons();
-}
-
-// Render CRM feature
-function renderCrmMock() {
-  document.getElementById('active-filters-count').textContent = state.watchlist.length.toString();
-  const tbody = document.getElementById('table-body');
-  
-  if (state.watchlist.length === 0) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="9" style="padding: 60px 20px; text-align: center;">
-          <div style="max-width: 450px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 16px;">
-            <i data-lucide="users" style="width: 32px; height: 32px; color: var(--text-dimmed);"></i>
-            <h2 style="font-family: var(--font-title); font-size: 18px; color: var(--text-main);">Aucun prospect qualifié</h2>
-            <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;">
-              Ajoutez d'abord des entreprises à votre Watchlist depuis le panneau de détails pour pouvoir les qualifier dans votre CRM.
-            </p>
-          </div>
-        </td>
-      </tr>
-    `;
-    if (window.lucide) window.lucide.createIcons();
-    return;
-  }
-
-  tbody.innerHTML = '';
-  state.watchlist.forEach(record => {
-    const tr = document.createElement('tr');
-    tr.addEventListener('click', () => openDetailDrawer(record));
-
-    const parsedPersonnes = safeParseJSON(record.listepersonnes);
-    const name = record.commercant || parsedPersonnes?.personne?.denomination || 'Dénomination';
-    const siren = record.registre ? formatSiren(record.registre[0]) : '---';
-    const city = record.ville || 'Non renseignée';
-    const procTag = getProcedureTag(record);
-    const effectif = getEffectif(record, parsedPersonnes);
-
-    tr.innerHTML = `
-      <td><span class="badge-form" style="background-color: var(--primary-glow); color: var(--primary);">PROSPECT</span></td>
-      <td>
-        <div class="company-cell">
-          <div class="company-name" style="font-weight: 600;">${name}</div>
-          <div class="company-details-row">
-            ${city}
-            <span class="mobile-only-detail" style="display: none; font-size: 11px; margin-top: 4px; color: var(--text-muted); font-weight: 500;">
-              Eff: ${effectif}
-            </span>
-            <span class="mobile-only-detail ape-placeholder" data-siren="${siren}" style="display: none; font-size: 11px; margin-top: 2px; color: var(--text-dimmed); font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 250px;">Chargement APE...</span>
-          </div>
-        </div>
-      </td>
-      <td class="col-forme">---</td>
-      <td class="col-ape"><span class="siren-number ape-placeholder" data-siren="${siren}" style="font-size: 12px; font-weight: 500; display: inline-block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Chargement APE...</span></td>
-      <td>${procTag}</td>
-      <td class="col-dept">${effectif}</td>
-      <td colspan="2" class="col-admin">
-        <select class="crm-status-select" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-main); outline:none;" onclick="event.stopPropagation();">
-          <option value="lead">Nouveau Lead</option>
-          <option value="contacted">Contacté</option>
-          <option value="negotiating">Offre de rachat en cours</option>
-          <option value="closed">Dossier clôturé</option>
-        </select>
-      </td>
-      <td class="text-right">
-        <button class="btn btn-secondary" style="padding: 6px;" title="Détails">
-          <i data-lucide="eye" style="width: 14px; height: 14px;"></i>
-        </button>
-      </td>
-    `;
-    tbody.appendChild(tr);
-  });
-
-  resolveApePlaceholders();
-
-  if (window.lucide) window.lucide.createIcons();
-}
-
-// Leaflet Map Initialization
-function initMap() {
-  if (mapInstance) return;
-
-  // Initialize Leaflet map centered on France center
-  mapInstance = L.map('leaflet-map').setView([46.603354, 1.888334], 6);
-
-  // Set OSM tile layer (default style with dark mode support built-in through styles.css filter)
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 18,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  }).addTo(mapInstance);
-
-  mapMarkersGroup = L.layerGroup().addTo(mapInstance);
-}
-
-// Render markers on map based on current records list
-async function renderMapMarkers() {
-  if (!mapInstance || !mapMarkersGroup) return;
-  mapMarkersGroup.clearLayers();
-
-  // If no records loaded, try fetching a larger batch specifically for plotting
-  let recordsToPlot = state.records;
-  if (recordsToPlot.length === 0) {
-    try {
-      const where = buildWhereClause();
-      const params = { limit: 100 }; // Consistent with page size
-      if (where) {
-        params.where = where;
-      }
-      const { data } = await fetchWithFallback(params);
-      recordsToPlot = data.results || [];
-    } catch (err) {
-      console.error("Error fetching records for mapping:", err);
-    }
-  }
-
-  // Count to spread markers on the same department (avoid overlapping)
-  const deptOffsets = {};
-
-  recordsToPlot.forEach(record => {
-    const dept = record.numerodepartement;
-    if (!dept || !DEPT_COORDS[dept]) return;
-
-    const baseCoords = DEPT_COORDS[dept];
-    
-    // Add small random jitter based on previous markers in the same dept
-    if (!deptOffsets[dept]) deptOffsets[dept] = 0;
-    deptOffsets[dept] += 1;
-
-    const count = deptOffsets[dept];
-    const angle = count * 0.7; // Golden angle-like offset
-    const radius = 0.08 * Math.sqrt(count); // spiral out
-    const lat = baseCoords[0] + radius * Math.sin(angle);
-    const lng = baseCoords[1] + radius * Math.cos(angle);
-
-    const parsedPersonnes = safeParseJSON(record.listepersonnes);
-    const name = record.commercant || parsedPersonnes?.personne?.denomination || 'Dénomination inconnue';
-    const city = record.ville || 'Ville non spécifiée';
-    const jugementParsed = record.jugement ? (safeParseJSON(record.jugement)?.nature || record.jugement) : (record.modificationsgenerales || 'Procédure en cours');
-
-    // Create marker with custom popup and button linking to the detail drawer
-    const popupContent = `
-      <div style="font-family: var(--font-main); min-width: 200px; color: #333;">
-        <h4 style="margin: 0 0 6px 0; color: #0284c7; font-size:14px; font-weight:700;">${name}</h4>
-        <div style="font-size:12px; color:#555; margin-bottom: 8px;"><strong>SIREN :</strong> ${record.registre ? formatSiren(record.registre[0]) : '---'}</div>
-        <div style="font-size:12px; color:#333; margin-bottom: 8px;"><strong>Lieu :</strong> ${city} (${dept})</div>
-        <div style="font-size:11px; background:#f5f5f5; padding:6px; border-radius:4px; max-height: 80px; overflow-y:auto; line-height: 1.4; color: #555;">${jugementParsed}</div>
-        <div style="margin-top: 10px; text-align: right;">
-          <button onclick="window.openRecordDetail('${record.id}')" style="background: #0284c7; color: #fff; border: none; padding: 6px 12px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
-            Voir la fiche
-          </button>
-        </div>
-      </div>
-    `;
-
-    // Red color for liquidations, orange for redressements, blue for other
-    let color = '#3b82f6'; // default blue
-    const jugText = jugementParsed.toLowerCase();
-    if (jugText.includes('liquidation')) {
-      color = '#ef4444';
-    } else if (jugText.includes('redressement')) {
-      color = '#f97316';
-    }
-
-    const marker = L.circleMarker([lat, lng], {
-      radius: 8,
-      fillColor: color,
-      color: '#fff',
-      weight: 1.5,
-      opacity: 1,
-      fillOpacity: 0.8
-    });
-
-    marker.bindPopup(popupContent);
-    mapMarkersGroup.addLayer(marker);
-  });
-
-  // Automatically adjust map view to fit markers if they exist
-  if (mapMarkersGroup.getLayers().length > 0) {
-    const group = new L.featureGroup(mapMarkersGroup.getLayers());
-    mapInstance.fitBounds(group.getBounds().pad(0.1));
   }
 }
 
@@ -1206,7 +802,6 @@ function openDetailDrawer(record) {
   `;
   contentArea.appendChild(enrichedSection);
 
-  updateDrawerWatchlistButtonState();
 
   // Show drawer
   drawer.classList.add('active');
@@ -1407,36 +1002,6 @@ function updatePaginationControls() {
   }
 }
 
-// Change label and state of drawer add/remove button
-function updateDrawerWatchlistButtonState() {
-  if (!state.selectedRecord) return;
-  
-  const isWatched = state.watchlist.some(r => r.id === state.selectedRecord.id);
-  const btn = document.getElementById('btn-watchlist-toggle');
-  const btnText = document.getElementById('watchlist-toggle-text');
-  
-  if (isWatched) {
-    btnText.textContent = "Retirer de la Watchlist";
-    btn.className = "btn btn-secondary";
-    btn.style.borderColor = "var(--color-liquidation)";
-    btn.style.color = "var(--color-liquidation)";
-  } else {
-    btnText.textContent = "Ajouter à la Watchlist";
-    btn.className = "btn btn-secondary";
-    btn.style.borderColor = "var(--border-color)";
-    btn.style.color = "var(--text-main)";
-  }
-}
-
-// Update numbers of items in the watchlist
-function updateWatchlistBadge() {
-  const badge = document.getElementById('watchlist-count');
-  if (badge) {
-    badge.textContent = state.watchlist.length;
-    badge.style.display = state.watchlist.length > 0 ? 'inline-block' : 'none';
-  }
-}
-
 // Helper methods & formatting
 function formatDate(dateStr) {
   if (!dateStr) return '---';
@@ -1609,15 +1174,3 @@ function showNotification(message) {
 
 
 
-function setupSourcesDialog() {
-  const dialog = document.getElementById('sources-dialog');
-  const opener = document.getElementById('btn-sources');
-  opener.addEventListener('click', () => dialog.showModal());
-  document.getElementById('btn-close-sources').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return;
-    const bounds = dialog.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
-  });
-  dialog.addEventListener('close', () => opener.focus());
-}

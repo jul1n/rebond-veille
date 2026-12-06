@@ -1,5 +1,18 @@
 export function sourceLabel(id) {
-  return id === 'geolocaux' ? 'Geolocaux · locaux à Neuilly' : 'Bpifrance · bio dans le 92';
+  return id === 'geolocaux' ? 'Geolocaux · locaux à louer à Neuilly' : 'Bpifrance · fonds « bio » dans le 92';
+}
+
+const STALE_AFTER_MS = 7 * 24 * 3600000;
+
+// État d'un relevé : à jour, ancien, ou dernière collecte en échec.
+export function freshness(source, now = Date.now()) {
+  const when = source.last_success ? new Date(source.last_success).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
+  if (source.status === 'error') {
+    return { cls: 'is-error', text: when ? `Collecte en échec · relevé du ${when}` : 'Collecte en échec' };
+  }
+  if (!source.last_success) return { cls: 'is-error', text: 'Jamais relevé' };
+  const stale = now - Date.parse(source.last_success) > STALE_AFTER_MS;
+  return { cls: stale ? 'is-stale' : 'is-fresh', text: stale ? `Ancien · relevé du ${when}` : `Relevé du ${when}` };
 }
 export async function loadOpportunities() {
   const container=document.getElementById('opportunities-list');
@@ -14,13 +27,14 @@ export async function loadOpportunities() {
     if(data.schema_version!==1||!Array.isArray(data.sources))throw Error('Format inconnu');
     container.replaceChildren();
     for(const source of data.sources) {
+      const state=freshness(source);
+      const badge=document.getElementById('fresh-'+source.id);
+      if(badge){badge.textContent=state.text;badge.className='fresh '+state.cls;}
       const section=document.createElement('article');section.className='source-card';
       const heading=document.createElement('h3');heading.textContent=sourceLabel(source.id);section.append(heading);
       const info=document.createElement('p');
-      const date=source.last_success?new Date(source.last_success).toLocaleString('fr-FR'):'jamais';
-      const stale=!source.last_success||Date.now()-Date.parse(source.last_success)>48*3600000;
-      info.textContent='Dernier relevé réussi : '+date+(stale?' · À actualiser':'')+
-        (source.status==='error'?' · Dernière tentative échouée, relevé précédent conservé.':'');
+      const tag=document.createElement('span');tag.className='fresh '+state.cls;tag.textContent=state.text;info.append(tag);
+      if(source.status==='error')info.append(' Le relevé précédent est conservé ; consultez le site directement.');
       section.append(info);
       if(!source.annonces?.length) {
         const empty=document.createElement('p');
@@ -41,9 +55,10 @@ export async function loadOpportunities() {
       appendLink(section,source.url,'Ouvrir la recherche source');
       container.append(section);
     }
-    updated.textContent='Relevés publics ciblés, indépendants des filtres BODACC. « Recharger » relit le dernier JSON publié ; il ne lance pas une collecte chez les sources.';
+    updated.textContent='Offres observées en ligne sur deux sites, indépendantes de la recherche BODACC. Le relevé est lancé à la main : « Recharger » relit le dernier relevé publié, il ne lance pas de nouvelle collecte.';
   } catch(error) {
-    updated.textContent='Impossible de charger les relevés. Les liens de recherche restent disponibles.';
+    updated.textContent='Impossible de charger les relevés. Les liens de la partie 3 restent disponibles.';
+    for(const id of ['geolocaux','bpifrance']){const b=document.getElementById('fresh-'+id);if(b){b.textContent='Indisponible';b.className='fresh is-error';}}
   } finally {button.disabled=false;}
 }
 function appendLink(parent,href,label) {

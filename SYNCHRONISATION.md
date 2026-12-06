@@ -2,7 +2,7 @@
 
 L'interface et public/data/opportunities.json sont servis par GitHub Pages.
 Le radar BODACC interroge directement l'API DILA ; il ne copie pas tout le BODACC.
-La clé Pappers, la watchlist et les préférences restent dans le stockage local du navigateur.
+La clé Pappers et les préférences restent dans le stockage local du navigateur.
 Ne jamais publier une clé personnelle dans le JSON ou Git.
 
 ## Actualiser les annonces
