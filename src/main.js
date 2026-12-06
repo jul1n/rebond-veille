@@ -1,5 +1,6 @@
 // Import Styles
 import './style.css';
+import './opportunities.js';
 
 // Migration des anciennes clés « bailance_* » (avant le renommage en Rebond) :
 // copie une fois chaque valeur vers « rebond_* », puis supprime l'ancienne clé.
@@ -15,9 +16,11 @@ import './style.css';
 
 // Global Application State
 const state = {
-  activeTab: 'all',          // 'all', 'liquidation', 'redressement', 'sauvegarde', 'autres'
+  activeProcedures: [],          // 'all', 'liquidation', 'redressement', 'sauvegarde', 'autres'
   searchQuery: '',
   regionCode: '',
+  departmentCode: '92',
+  city: 'Neuilly-sur-Seine',
   family: 'collective',      // 'collective', 'dpc', 'modification', 'creation', 'radiation', 'vente', 'all_families'
   dateStart: '',
   dateEnd: '',
@@ -157,6 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupFilterHandlers();
   setupActionHandlers();
   setupSettingsModal();
+  setupSourcesDialog();
   setupKpiClickHandlers();
 
   // Load initial settings
@@ -224,8 +228,8 @@ function setupNavigation() {
         controlPanel.style.display = 'flex';
         tableWorkspace.style.display = 'block';
         paginationFooter.style.display = 'flex';
-        tableTitle.textContent = 'Tableau de Bord';
-        tableDesc.textContent = 'Veille BODACC en temps réel pour la détection d\'opportunités et de risques';
+        tableTitle.textContent = 'Pour Alexandre';
+        tableDesc.textContent = 'Veille des commerces — Neuilly-sur-Seine par défaut';
         fetchRecords();
       } else if (state.currentNav === 'map') {
         controlPanel.style.display = 'flex'; // Show same filters as radar on the map view!
@@ -259,29 +263,50 @@ function setupNavigation() {
   });
 }
 
+function syncProcedureButtons() {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    const filter = btn.getAttribute('data-filter');
+    const active = filter === 'all' ? state.activeProcedures.length === 0 : state.activeProcedures.includes(filter);
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+}
+
 // Setup table and filter inputs handlers
 function setupFilterHandlers() {
   // Tabs (Liquidation, Redressement, etc.)
   const tabBtns = document.querySelectorAll('.tab-btn');
   tabBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-      const isAlreadyActive = btn.classList.contains('active');
-      tabBtns.forEach(b => b.classList.remove('active'));
-      
-      if (isAlreadyActive) {
-        // Toggle off -> Revert to "Tous" (all)
-        const allBtn = document.querySelector('.tab-btn[data-filter="all"]');
-        if (allBtn) allBtn.classList.add('active');
-        state.activeTab = 'all';
-      } else {
-        // Toggle on
-        btn.classList.add('active');
-        state.activeTab = btn.getAttribute('data-filter');
-      }
-      
+      const filter = btn.getAttribute('data-filter');
+      if (filter === 'all') state.activeProcedures = [];
+      else if (state.activeProcedures.includes(filter)) {
+        state.activeProcedures = state.activeProcedures.filter(value => value !== filter);
+      } else state.activeProcedures.push(filter);
+      syncProcedureButtons();
       state.offset = 0;
       fetchRecords();
     });
+  });
+
+  syncProcedureButtons();
+  const departmentSelect = document.getElementById('department-select');
+  [...Object.keys(DEPT_COORDS), '976'].sort().forEach(code => {
+    departmentSelect.add(new Option('Département ' + code, code));
+  });
+  departmentSelect.value = state.departmentCode;
+  document.getElementById('city-input').value = state.city;
+  departmentSelect.addEventListener('change', e => {
+    state.departmentCode = e.target.value;
+    state.offset = 0;
+    fetchRecords();
+  });
+  let cityTimeout;
+  document.getElementById('city-input').addEventListener('input', e => {
+    clearTimeout(cityTimeout);
+    state.city = e.target.value.trim();
+    state.offset = 0;
+    cityTimeout = setTimeout(() => fetchRecords(), 400);
   });
 
   // Search input with debounce
@@ -324,6 +349,10 @@ function setupFilterHandlers() {
 
   // Reset Button
   document.getElementById('btn-reset').addEventListener('click', () => {
+    clearTimeout(searchTimeout);
+    clearTimeout(cityTimeout);
+    document.getElementById('department-select').value = '';
+    document.getElementById('city-input').value = '';
     document.getElementById('search-input').value = '';
     document.getElementById('region-select').value = '';
     document.getElementById('family-select').value = 'collective';
@@ -335,11 +364,12 @@ function setupFilterHandlers() {
     state.family = 'collective';
     state.dateStart = '';
     state.dateEnd = '';
-    state.activeTab = 'all';
+    state.activeProcedures = [];
+    state.departmentCode = '';
+    state.city = '';
     state.offset = 0;
 
-    tabBtns.forEach(b => b.classList.remove('active'));
-    document.querySelector('[data-filter="all"]').classList.add('active');
+    syncProcedureButtons();
 
     fetchRecords();
   });
@@ -519,6 +549,13 @@ function buildWhereClause() {
     clauses.push(`region_code = "${state.regionCode}"`);
   }
 
+  if (state.departmentCode) {
+    clauses.push(`numerodepartement = "${state.departmentCode}"`);
+  }
+  if (state.city) {
+    clauses.push(`ville = ${JSON.stringify(state.city)}`);
+  }
+
   // 3. Date Filters
   if (state.dateStart) {
     clauses.push(`dateparution >= "${state.dateStart}"`);
@@ -533,23 +570,17 @@ function buildWhereClause() {
     clauses.push(`(commercant LIKE "*${q}*" OR registre LIKE "*${q}*" OR ville LIKE "*${q}*" OR cp LIKE "*${q}*")`);
   }
 
-  // 5. Tab specific procedure filters (Strict "Projets d'ouverture" filtering)
-  // Ensures we only get new targets, skipping closures, lists of debts, etc.
-  if (state.activeTab !== 'all') {
-    if (state.activeTab === 'liquidation') {
-      clauses.push(`jugement LIKE "*ouverture*liquidation*"`);
-    } else if (state.activeTab === 'redressement') {
-      clauses.push(`jugement LIKE "*ouverture*redressement*"`);
-    } else if (state.activeTab === 'sauvegarde') {
-      clauses.push(`jugement LIKE "*ouverture*sauvegarde*"`);
-    } else if (state.activeTab === 'autres') {
-      clauses.push(`NOT (jugement LIKE "*ouverture*liquidation*" OR jugement LIKE "*ouverture*redressement*" OR jugement LIKE "*ouverture*sauvegarde*")`);
-    }
-  } else {
-    // Even when "Tous" is selected, only show openings if family is collective
-    if (state.family === 'collective' || state.family === 'all_families') {
-      clauses.push(`(jugement LIKE "*ouverture*" OR familleavis != "collective")`);
-    }
+  // Match any selected procedure, combined with the other filters.
+  const procedures = {
+    liquidation: 'jugement LIKE "*ouverture*liquidation*"',
+    redressement: 'jugement LIKE "*ouverture*redressement*"',
+    sauvegarde: 'jugement LIKE "*ouverture*sauvegarde*"',
+    autres: 'NOT (jugement LIKE "*ouverture*liquidation*" OR jugement LIKE "*ouverture*redressement*" OR jugement LIKE "*ouverture*sauvegarde*")'
+  };
+  if (state.activeProcedures.length) {
+    clauses.push('(' + state.activeProcedures.map(value => procedures[value]).join(' OR ') + ')');
+  } else if (state.family === 'collective' || state.family === 'all_families') {
+    clauses.push('(jugement LIKE "*ouverture*" OR familleavis != "collective")');
   }
 
   return clauses.length > 0 ? clauses.join(' AND ') : '';
@@ -1514,25 +1545,8 @@ function extractAdministrator(text) {
 }
 
 // Parse or Mock employee count realistically matching Lazarus
-function getEffectif(record, parsedPersonnes) {
-  // If we have actual metadata in the record
-  if (record.effectif) return record.effectif;
-  
-  // Try extracting from legal form or description
-  const description = `${record.jugement || ''} ${record.modificationsgenerales || ''}`.toLowerCase();
-  
-  // Use a pseudo-random but deterministic class based on the SIREN to keep consistency
-  let sirenDigits = 0;
-  if (record.registre && record.registre[0]) {
-    sirenDigits = parseInt(record.registre[0].substring(0, 4), 10) || 0;
-  }
-  
-  if (sirenDigits === 0) return 'NN';
-
-  const classes = ['01', '02', '03', '11', '12', '21', '22', 'NN'];
-  // Keep it realistic: smaller companies are much more common in insolvency
-  const index = sirenDigits % classes.length;
-  return classes[index];
+function getEffectif(record) {
+  return record.effectif ?? 'Non renseigné';
 }
 
 function safeParseJSON(str) {
@@ -1573,4 +1587,19 @@ function showNotification(message) {
     container.style.transition = 'opacity 0.5s ease';
     setTimeout(() => container.remove(), 500);
   }, 3000);
+}
+
+
+
+function setupSourcesDialog() {
+  const dialog = document.getElementById('sources-dialog');
+  const opener = document.getElementById('btn-sources');
+  opener.addEventListener('click', () => dialog.showModal());
+  document.getElementById('btn-close-sources').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+  });
+  dialog.addEventListener('close', () => opener.focus());
 }

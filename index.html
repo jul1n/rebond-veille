@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Rebond | Veille des Procédures Collectives & Annonces Commerciales</title>
+    <title>Rebond pour Alexandre | Veille des Procédures Collectives & Annonces Commerciales</title>
     <!-- Google Fonts: Inter & Outfit -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,7 +31,7 @@
                 <path d="M2 22h20"></path>
               </svg>
             </div>
-            <span class="logo-text">Rebond</span>
+            <span class="logo-text">Rebond<br><small>Pour Alexandre</small></span>
           </div>
         </div>
 
@@ -74,8 +74,8 @@
         <!-- TOP DECK (KPI CARDS) -->
         <header class="dashboard-header">
           <div class="header-welcome">
-            <h1>Tableau de Bord</h1>
-            <p>Veille BODACC en temps réel pour la détection d'opportunités et de risques</p>
+            <h1>Pour Alexandre</h1>
+            <p>Veille des commerces — Neuilly-sur-Seine par défaut</p>
           </div>
           <div class="kpi-grid">
             <div class="kpi-card" id="kpi-card-total" style="cursor: pointer;" title="Filtrer par : Toutes les procédures">
@@ -116,6 +116,25 @@
           </div>
         </header>
 
+
+        <section class="opportunity-sources" aria-labelledby="opportunity-title">
+          <div class="sources-heading"><div><h2 id="opportunity-title">Boutique ou local pour Alexandre</h2><p>Neuilly-sur-Seine · épicerie, bio, vrac et commerce de détail</p></div>
+            <button type="button" class="btn btn-secondary" id="btn-sources" aria-haspopup="dialog">Comprendre les sources</button>
+          </div>
+          <div class="source-links">
+            <a class="btn btn-primary" href="https://reprise-entreprise.bpifrance.fr/commerce" target="_blank" rel="noopener noreferrer">Fonds de commerce · Bpifrance ↗</a>
+            <a class="btn btn-secondary" href="https://www.geolocaux.com/location/local-commercial/neuilly-sur-seine-92200/" target="_blank" rel="noopener noreferrer">Locaux à louer à Neuilly · Geolocaux ↗</a>
+          </div>
+          <p>Recherches externes : pour Bpifrance, précisez la ville et l’activité sur le site. Le radar ci-dessous reste consacré aux annonces BODACC.</p>
+        </section>
+
+        <section class="opportunity-sources" aria-labelledby="sync-title">
+          <div class="sources-heading"><h2 id="sync-title">Relevés des commerces et locaux</h2>
+          <button type="button" class="btn btn-secondary" id="btn-reload-opportunities">Recharger les relevés</button></div>
+          <p id="opportunities-updated" role="status">Chargement des relevés…</p>
+          <div id="opportunities-list" class="source-grid"></div>
+          <a href="./data/opportunities.json" download="rebond-opportunites.json">Télécharger le JSON</a>
+        </section>
         <!-- FILTERS & CONTROL BAR -->
         <section class="control-panel">
           <!-- Main procedure tabs -->
@@ -127,6 +146,7 @@
             <button class="tab-btn" data-filter="autres">Autres</button>
           </div>
 
+          <p class="settings-desc">Procédures : sélection multiple. Cliquez sur plusieurs boutons pour les cumuler ; « Tous » efface la sélection.</p>
           <!-- Advanced Filters Row -->
           <div class="filters-row">
             <div class="search-wrapper">
@@ -153,6 +173,14 @@
               </select>
             </div>
 
+            <div class="select-wrapper">
+              <select id="department-select" aria-label="Département">
+                <option value="">Tous les départements</option>
+              </select>
+            </div>
+            <div class="search-wrapper">
+              <input type="text" id="city-input" value="Neuilly-sur-Seine" aria-label="Ville exacte" placeholder="Ville exacte (ex. Lyon)" />
+            </div>
             <div class="select-wrapper">
               <select id="family-select">
                 <option value="collective">Procédures collectives (Par défaut)</option>
@@ -181,7 +209,7 @@
           <div class="metadata-bar">
             <div class="info-tag">
               <i data-lucide="info"></i>
-              <span>Accès complet et illimité. Les données proviennent directement de l'API bodacc.fr.</span>
+              <span>Annonces BODACC via l’API publique DILA / Opendatasoft. Les résultats ne constituent pas des offres de locaux disponibles.</span>
             </div>
             <!-- Counter of items matching active filters -->
             <div class="result-count" style="display: flex; align-items: center; gap: 8px;">
@@ -310,6 +338,26 @@
       </div>
     </div>
 
+
+    <dialog id="sources-dialog" aria-labelledby="sources-title" aria-describedby="sources-intro">
+      <div class="sources-heading">
+        <h2 id="sources-title">Comprendre les sources</h2>
+        <button type="button" class="btn btn-secondary" id="btn-close-sources" aria-label="Fermer les explications des sources">Fermer</button>
+      </div>
+      <p id="sources-intro">Pour Alexandre : trouver une boutique de détail, notamment bio, ou un local pour son projet à Neuilly-sur-Seine.</p>
+      <div class="source-grid">
+        <article class="source-card"><h3>BODACC · DILA</h3><span class="source-kind">Annonces légales · données intégrées</span><p>Les jugements et annonces commerciales alimentent le radar via l’API publique BODACC sur Opendatasoft. Liquidation et redressement repèrent des entreprises à examiner ; ils ne prouvent ni une vente en cours ni la disponibilité du local.</p><a href="https://www.bodacc.fr/" target="_blank" rel="noopener noreferrer">Consulter la source ↗</a></article>
+        <article class="source-card"><h3>Bpifrance Transmission</h3><span class="source-kind">Fonds de commerce · recherche externe</span><p>La Bourse de la transmission regroupe des offres de cession de ses partenaires. Utile pour rechercher une épicerie, une boutique bio ou un fonds de commerce. Choisissez Neuilly-sur-Seine ou les Hauts-de-Seine sur le site ; certaines annonces ont une localisation approximative. Le détail et le contact peuvent être chez le partenaire.</p><a href="https://reprise-entreprise.bpifrance.fr/commerce" target="_blank" rel="noopener noreferrer">Consulter la source ↗</a></article>
+        <article class="source-card"><h3>Geolocaux</h3><span class="source-kind">Locaux commerciaux · recherche externe</span><p>Le lien ouvre les locaux commerciaux à louer à Neuilly-sur-Seine. Vérifiez le loyer, les charges, la surface, les conditions d’entrée et l’activité autorisée. Une location, une cession de droit au bail et une vente de fonds de commerce sont des opportunités différentes.</p><a href="https://www.geolocaux.com/location/local-commercial/neuilly-sur-seine-92200/" target="_blank" rel="noopener noreferrer">Consulter la source ↗</a></article>
+        <article class="source-card"><h3>API Recherche d’entreprises</h3><span class="source-kind">Identité · enrichissement intégré</span><p>Le SIREN permet de rechercher l’identité de l’entreprise, son activité APE, ses dirigeants et les informations financières disponibles. Les données peuvent être absentes ou décalées dans le temps. Elles ne décrivent pas une offre de local.</p><a href="https://recherche-entreprises.api.gouv.fr/" target="_blank" rel="noopener noreferrer">Consulter la source ↗</a></article>
+        <article class="source-card"><h3>Pappers</h3><span class="source-kind">Complément facultatif · clé personnelle</span><p>L’application prévoit un enrichissement financier si une clé est renseignée et si les données publiques sont insuffisantes. Les appels peuvent consommer les crédits du compte. L’intégration actuelle reste à valider ; la présence d’une clé ne garantit pas la récupération des comptes.</p><a href="https://www.pappers.fr/api" target="_blank" rel="noopener noreferrer">Consulter la source ↗</a></article>
+        <article class="source-card"><h3>Référentiel NAF · SocialGouv</h3><span class="source-kind">Libellés d’activité</span><p>Ce référentiel traduit les codes NAF/APE en libellés lisibles. Un code APE ne suffit pas à identifier une boutique bio : il faut vérifier l’activité et l’annonce.</p><a href="https://github.com/SocialGouv/codes-naf" target="_blank" rel="noopener noreferrer">Consulter la source ↗</a></article>
+      </div>
+      <p class="sources-note">Des relevés JSON ciblés sont affichés séparément du radar BODACC, avec la date de collecte. Geolocaux : locations à Neuilly ; Bpifrance : mot-clé bio dans le 92. Les annonces voisines et expirées Geolocaux sont exclues. Les filtres du radar ne modifient pas ces relevés. Une erreur de collecte conserve le dernier relevé réussi. Les indicateurs du haut restent des statistiques BODACC nationales sur les 30 derniers jours.</p>
+      <p class="sources-note">La carte place les annonces approximativement par département. Les effectifs absents sont indiqués comme non renseignés.</p>
+    </dialog>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
+
