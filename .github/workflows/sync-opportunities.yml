@@ -1,0 +1,59 @@
+name: Relevé quotidien des annonces
+on:
+  schedule:
+    # Chaque jour vers 6 h 20, heure de Paris (heure d'hiver).
+    - cron: '20 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sync-opportunities
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/sync-opportunities.test.mjs
+      - name: Relever les annonces
+        id: sync
+        # Le script sort en erreur dès qu'une source échoue, mais il écrit toujours
+        # le JSON (ancien relevé conservé, erreur notée). Bpifrance bloque les robots
+        # depuis le 6 décembre 2026 : seul l'échec de Geolocaux arrête le job.
+        run: |
+          node scripts/sync-opportunities.mjs || echo "Au moins une source a échoué, voir le JSON."
+          node -e '
+            const d = require("./public/data/opportunities.json");
+            const lines = d.sources.map(s => `| ${s.id} | ${s.status} | ${(s.annonces || []).length} | ${s.last_success || "jamais"} | ${s.error || ""} |`);
+            const summary = ["| Source | État | Annonces | Dernier succès | Erreur |", "|---|---|---|---|---|", ...lines].join("\n");
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
+            const geo = d.sources.find(s => s.id === "geolocaux");
+            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, `geolocaux=${geo?.status || "absent"}\n`);
+          '
+      - name: Publier le relevé
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- public/data/opportunities.json; then
+            echo "Relevé inchangé."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/opportunities.json
+          git commit -m "Relevé quotidien des annonces"
+          git push
+          # Un push fait avec le jeton du workflow ne déclenche pas le déploiement : on le lance.
+          gh workflow run pages.yml --ref main
+      - name: Signaler l'échec de Geolocaux
+        if: steps.sync.outputs.geolocaux != 'ok'
+        run: |
+          echo "::error::Le relevé Geolocaux a échoué : l'ancien relevé est conservé sur le site."
+          exit 1

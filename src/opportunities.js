@@ -2,7 +2,8 @@ export function sourceLabel(id) {
   return id === 'geolocaux' ? 'Geolocaux · locaux à louer à Neuilly' : 'Bpifrance · fonds « bio » dans le 92';
 }
 
-const STALE_AFTER_MS = 7 * 24 * 3600000;
+// Relevé quotidien : au-delà de 3 jours, les collectes récentes ont échoué.
+const STALE_AFTER_MS = 3 * 24 * 3600000;
 
 // État d'un relevé : à jour, ancien, ou dernière collecte en échec.
 export function freshness(source, now = Date.now()) {
@@ -55,7 +56,7 @@ export async function loadOpportunities() {
       appendLink(section,source.url,'Ouvrir la recherche source');
       container.append(section);
     }
-    updated.textContent='Offres observées en ligne sur deux sites, indépendantes de la recherche BODACC. Le relevé est lancé à la main : « Recharger » relit le dernier relevé publié, il ne lance pas de nouvelle collecte.';
+    updated.textContent='Offres observées en ligne sur deux sites, indépendantes de la recherche BODACC. Le relevé est mis à jour automatiquement chaque matin ; « Recharger » relit le dernier relevé publié.';
   } catch(error) {
     updated.textContent='Impossible de charger les relevés. Les liens de la partie 3 restent disponibles.';
     for(const id of ['geolocaux','bpifrance']){const b=document.getElementById('fresh-'+id);if(b){b.textContent='Indisponible';b.className='fresh is-error';}}
