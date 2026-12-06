@@ -1,6 +1,7 @@
 // Import Styles
 import './style.css';
 import './opportunities.js';
+import { entreprises } from './entreprises.js';
 
 // Migration des anciennes clés « bailance_* » (avant le renommage en Rebond) :
 // copie une fois chaque valeur vers « rebond_* », puis supprime l'ancienne clé.
@@ -37,8 +38,22 @@ const state = {
   selectedRecord: null,
   pappersApiKey: localStorage.getItem('rebond_pappers_key') || '',
   codesNaf: {},
-  sirenApeCache: JSON.parse(localStorage.getItem('rebond_siren_ape_cache') || '{}')
+  sirenApeCache: loadSirenApeCache()
 };
+
+// Avant la file d'attente, une réponse 429 de l'API était enregistrée comme « Non spécifié ».
+// On purge une fois ces entrées pour que les SIREN concernés soient de nouveau interrogés.
+function loadSirenApeCache() {
+  const cache = JSON.parse(localStorage.getItem('rebond_siren_ape_cache') || '{}');
+  if (localStorage.getItem('rebond_siren_ape_cache_version') !== '2') {
+    for (const siren of Object.keys(cache)) {
+      if (cache[siren] === 'Non spécifié') delete cache[siren];
+    }
+    localStorage.setItem('rebond_siren_ape_cache', JSON.stringify(cache));
+    localStorage.setItem('rebond_siren_ape_cache_version', '2');
+  }
+  return cache;
+}
 
 // Leaflet Map instance
 let mapInstance = null;
@@ -92,41 +107,45 @@ async function fetchApeLabel(siren) {
     return state.sirenApeCache[cleanSiren];
   }
 
+  let entreprise;
   try {
-    const res = await fetch(`https://recherche-entreprises.api.gouv.fr/search?q=${cleanSiren}`);
-    if (res.ok) {
-      const data = await res.json();
-      if (data.results && data.results.length > 0) {
-        const apeCode = data.results[0].activite_principale;
-        if (apeCode) {
-          const label = state.codesNaf[apeCode] || state.codesNaf[apeCode.replace('.', '')] || apeCode;
-          const fullLabel = `${apeCode} - ${label}`;
-          state.sirenApeCache[cleanSiren] = fullLabel;
-          localStorage.setItem('rebond_siren_ape_cache', JSON.stringify(state.sirenApeCache));
-          return fullLabel;
-        }
-      }
-    }
+    entreprise = await entreprises.lookup(cleanSiren);
   } catch (e) {
-    console.error(`Erreur fetch APE pour SIREN ${cleanSiren}:`, e);
+    // API saturée ou injoignable : on n'enregistre rien, le prochain rendu réessaiera.
+    console.warn(`APE indisponible pour le SIREN ${cleanSiren}:`, e.message);
+    return 'Non disponible';
   }
-  
-  state.sirenApeCache[cleanSiren] = 'Non spécifié';
-  return 'Non spécifié';
+
+  const apeCode = entreprise?.activite_principale;
+  let fullLabel = 'Non spécifié';
+  if (apeCode) {
+    const label = state.codesNaf[apeCode] || state.codesNaf[apeCode.replace('.', '')] || apeCode;
+    fullLabel = `${apeCode} - ${label}`;
+  }
+  state.sirenApeCache[cleanSiren] = fullLabel;
+  localStorage.setItem('rebond_siren_ape_cache', JSON.stringify(state.sirenApeCache));
+  return fullLabel;
 }
 
-// Trigger background resolution of all APE placeholders currently on the page
+// Trigger background resolution of all APE placeholders currently on the page.
+// Un SIREN apparaît plusieurs fois (versions mobile et bureau) : une seule requête par SIREN.
 function resolveApePlaceholders() {
-  const elements = document.querySelectorAll('.ape-placeholder');
-  elements.forEach(async el => {
+  const bySiren = new Map();
+  document.querySelectorAll('.ape-placeholder').forEach(el => {
     const siren = el.getAttribute('data-siren');
-    if (siren && siren !== '---') {
-      const label = await fetchApeLabel(siren);
+    if (!siren || siren === '---') {
+      el.textContent = '---';
+      return;
+    }
+    if (!bySiren.has(siren)) bySiren.set(siren, []);
+    bySiren.get(siren).push(el);
+  });
+  bySiren.forEach(async (elements, siren) => {
+    const label = await fetchApeLabel(siren);
+    elements.forEach(el => {
       el.textContent = label;
       el.title = label; // tooltip
-    } else {
-      el.textContent = '---';
-    }
+    });
   });
 }
 
@@ -1212,13 +1231,12 @@ function openDetailDrawer(record) {
 async function loadEnrichedData(siren, containerEl, record) {
   try {
     // 1. Fetch identity, officers and financials from free gouv search API
-    const gouvRes = await fetch(`https://recherche-entreprises.api.gouv.fr/search?q=${siren}`);
+    // Priorité : la fiche ouverte passe devant les libellés APE en attente.
     let gouvData = null;
-    if (gouvRes.ok) {
-      const json = await gouvRes.json();
-      if (json.results && json.results.length > 0) {
-        gouvData = json.results[0];
-      }
+    try {
+      gouvData = await entreprises.lookup(siren, { priority: true });
+    } catch (e) {
+      console.warn(`Données INSEE indisponibles pour le SIREN ${siren}:`, e.message);
     }
 
     // 2. Load financial reports from Pappers if API key is configured

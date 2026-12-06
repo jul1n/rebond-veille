@@ -20,7 +20,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node --test scripts/sync-opportunities.test.mjs
+      - run: node --test scripts/sync-opportunities.test.mjs scripts/entreprises.test.mjs
       - run: npm run build
       - id: meta
         run: echo "name=github-pages-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
