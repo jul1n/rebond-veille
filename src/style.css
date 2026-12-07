@@ -1562,3 +1562,9 @@ a.tip { cursor: pointer; color: var(--primary-light); font-weight: 600; }
 .bonus-source ul { margin: 6px 0 0 18px; font-size: 13.5px; color: var(--text-muted); line-height: 1.6; }
 .bonus-source a { color: var(--primary-light); font-weight: 600; text-decoration: none; }
 .bonus-foot { font-size: 13px; color: var(--text-dimmed); margin-top: 4px; }
+
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.intro-top { align-items: center; }
+.intro-top .chapeau-hello { font-family: var(--font-title); font-size: 21px; font-weight: 600; color: var(--text-main); }
+@media (max-width: 900px) { .intro-top { align-items: flex-start; } }
+.intro-title { text-align: left; }
