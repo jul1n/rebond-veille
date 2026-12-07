@@ -1,4 +1,4 @@
-// Codes NAF proposés dans le filtre de la recherche, regroupés pour Alexandre.
+// Codes NAF proposés dans le filtre de la recherche, regroupés pour Alexandre et Evgeniya.
 // Les groupes « preselected » sont cochés par défaut : commerces de vente en boutique.
 export const NAF_GROUPS = [
   {
