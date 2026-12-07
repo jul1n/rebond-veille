@@ -1502,3 +1502,20 @@ html { scroll-behavior: smooth; }
   .sources-table tr { border-top: 1px solid var(--border-color); padding: 12px 0; }
   .sources-table th, .sources-table td { border-top: none; padding: 4px 0; }
 }
+
+/* --- Chapeau adressé à Alexandre --- */
+.chapeau { display: flex; flex-direction: column; gap: 12px; max-width: 78ch; }
+.chapeau p, .chapeau li { font-size: 15px; line-height: 1.7; color: var(--text-muted); }
+.chapeau strong { color: var(--text-main); font-weight: 600; }
+.chapeau code { font-size: 13px; padding: 1px 6px; border-radius: 5px; background: var(--bg-card-hover); color: var(--text-main); }
+.chapeau-hello { font-family: var(--font-title); font-size: 19px !important; color: var(--text-main) !important; font-weight: 600; }
+.chapeau-title { font-family: var(--font-title); font-size: 17px; color: var(--text-main); margin-top: 10px; }
+.chapeau-aside { font-size: 14px !important; border-left: 3px solid var(--border-color-hover); padding-left: 12px; }
+.chapeau-list { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.procedures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.procedure { padding: 16px 18px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-app); display: flex; flex-direction: column; gap: 6px; }
+.procedure h3 { font-family: var(--font-title); font-size: 17px; color: var(--text-main); }
+.procedure p { font-size: 14px !important; line-height: 1.65 !important; }
+.procedure-tag { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--accent-glow); color: var(--accent-light); }
+.procedure-best { border-color: rgba(22, 163, 74, .35); }
+.procedure-best .procedure-tag { background: rgba(22, 163, 74, .12); color: var(--color-autres); }
