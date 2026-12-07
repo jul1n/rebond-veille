@@ -1568,3 +1568,15 @@ a.tip { cursor: pointer; color: var(--primary-light); font-weight: 600; }
 .intro-top .chapeau-hello { font-family: var(--font-title); font-size: 21px; font-weight: 600; color: var(--text-main); }
 @media (max-width: 900px) { .intro-top { align-items: flex-start; } }
 .intro-title { text-align: left; }
+
+/* Sélecteur de langue FR / EN / RU */
+.intro-tools { flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.lang-switch { display: inline-flex; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; background: var(--bg-card); }
+.lang-btn { border: 0; background: transparent; color: var(--text-muted); font: 600 12px/1 var(--font-main); padding: 8px 10px; cursor: pointer; letter-spacing: 0.04em; }
+.lang-btn + .lang-btn { border-left: 1px solid var(--border-color); }
+.lang-btn:hover { background: var(--bg-card-hover); color: var(--text-main); }
+.lang-btn.active { background: var(--primary); color: #fff; }
+.lang-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.procedure h3 small { font-weight: 400; font-size: 0.75em; color: var(--text-dimmed); }
+.intro-tools .btn { width: auto; }
+@media (max-width: 900px) { .intro-tools { justify-content: flex-start; } }

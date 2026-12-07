@@ -1,5 +1,7 @@
+import { t, locale } from './i18n.js';
+
 export function sourceLabel(id) {
-  return id === 'geolocaux' ? 'Geolocaux · locaux à louer à Neuilly' : 'Bpifrance · fonds « bio » dans le 92';
+  return t(id === 'geolocaux' ? 'opp.geolocaux' : 'opp.bpifrance');
 }
 
 // Relevé quotidien : au-delà de 3 jours, les collectes récentes ont échoué.
@@ -7,13 +9,13 @@ const STALE_AFTER_MS = 3 * 24 * 3600000;
 
 // État d'un relevé : à jour, ancien, ou dernière collecte en échec.
 export function freshness(source, now = Date.now()) {
-  const when = source.last_success ? new Date(source.last_success).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
+  const when = source.last_success ? new Date(source.last_success).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : null;
   if (source.status === 'error') {
-    return { cls: 'is-error', text: when ? `Collecte en échec · relevé du ${when}` : 'Collecte en échec' };
+    return { cls: 'is-error', text: when ? t('opp.error', { date: when }) : t('opp.errorNever') };
   }
-  if (!source.last_success) return { cls: 'is-error', text: 'Jamais relevé' };
+  if (!source.last_success) return { cls: 'is-error', text: t('opp.never') };
   const stale = now - Date.parse(source.last_success) > STALE_AFTER_MS;
-  return { cls: stale ? 'is-stale' : 'is-fresh', text: stale ? `Ancien · relevé du ${when}` : `Relevé du ${when}` };
+  return { cls: stale ? 'is-stale' : 'is-fresh', text: t(stale ? 'opp.old' : 'opp.fresh', { date: when }) };
 }
 export async function loadOpportunities() {
   const container=document.getElementById('opportunities-list');
@@ -27,7 +29,7 @@ export async function loadOpportunities() {
     const data=await res.json();
     if(data.schema_version!==1||!Array.isArray(data.sources))throw Error('Format inconnu');
     container.replaceChildren();
-    const money=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n);
+    const money=n=>new Intl.NumberFormat(locale,{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n);
     for(const source of data.sources) {
       const state=freshness(source);
       const badge=document.getElementById('fresh-'+source.id);
@@ -39,33 +41,33 @@ export async function loadOpportunities() {
       head.append(name,tag);
       const count=(source.annonces??[]).length;
       const summary=document.createElement('span');summary.className='bonus-count';
-      summary.textContent=count?`${count} annonce${count>1?'s':''}`:'aucune annonce';
+      summary.textContent=count?t('opp.count',{n:count}):t('opp.none');
       head.append(summary);
       item.append(head);
       if(count) {
         const list=document.createElement('ul');
         for(const row of source.annonces) {
           const li=document.createElement('li');
-          const details=[row.ville??'Localisation à préciser',row.surface_m2!=null?row.surface_m2+' m²':null,
-            row.loyer_mensuel_eur!=null?money(row.loyer_mensuel_eur)+'/mois hors charges':null,
-            row.prix_cession_eur!=null?'cession '+money(row.prix_cession_eur):null].filter(Boolean).join(' · ');
+          const details=[row.ville??t('opp.place'),row.surface_m2!=null?row.surface_m2+' m²':null,
+            row.loyer_mensuel_eur!=null?t('opp.rent',{amount:money(row.loyer_mensuel_eur)}):null,
+            row.prix_cession_eur!=null?t('opp.sale',{amount:money(row.prix_cession_eur)}):null].filter(Boolean).join(' · ');
           const link=safeLink(row.source_url,row.titre);
-          li.append(link??row.titre,' — '+details+'. Disponibilité et activité autorisée à confirmer.');
+          li.append(link??row.titre,' — '+details+'. '+t('opp.confirm'));
           list.append(li);
         }
         item.append(list);
       }
       const foot=document.createElement('p');foot.className='bonus-foot';
-      if(source.status==='error')foot.append('Collecte bloquée : le relevé précédent est conservé. ');
-      const searchLink=safeLink(source.url,'Ouvrir la recherche sur le site ↗');
+      if(source.status==='error')foot.append(t('opp.blocked'));
+      const searchLink=safeLink(source.url,t('opp.openSearch'));
       if(searchLink)foot.append(searchLink);
       item.append(foot);
       container.append(item);
     }
-    updated.textContent='Un robot relève chaque matin les annonces de deux sites. C’est un complément : il est souvent vide et ne remplace pas une recherche directe (partie 2).';
+    updated.textContent=t('opp.intro');
   } catch(error) {
-    updated.textContent='Impossible de charger les relevés. Les liens de la partie 3 restent disponibles.';
-    for(const id of ['geolocaux','bpifrance']){const b=document.getElementById('fresh-'+id);if(b){b.textContent='Indisponible';b.className='fresh is-error';}}
+    updated.textContent=t('opp.loadError');
+    for(const id of ['geolocaux','bpifrance']){const b=document.getElementById('fresh-'+id);if(b){b.textContent=t('fresh.unavailable');b.className='fresh is-error';}}
   } finally {button.disabled=false;}
 }
 function safeLink(href,label) {

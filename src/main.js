@@ -1,5 +1,6 @@
 // Import Styles
 import './style.css';
+import { t, nafLabel, fmt, locale } from './i18n.js';
 import './opportunities.js';
 import { entreprises } from './entreprises.js';
 import { NAF_GROUPS, ALL_CODES, defaultSelection, filterRows, sirenFromRegistre } from './naf.js';
@@ -242,14 +243,14 @@ function applyTheme() {
     document.body.classList.add('dark-mode');
     const themeBtn = document.getElementById('btn-theme-toggle');
     if (themeBtn) {
-      themeBtn.innerHTML = '<i data-lucide="sun"></i><span>Mode Clair</span>';
+      themeBtn.innerHTML = '<i data-lucide="sun"></i><span>' + t('theme.light') + '</span>';
       if (window.lucide) window.lucide.createIcons();
     }
   } else {
     document.body.classList.remove('dark-mode');
     const themeBtn = document.getElementById('btn-theme-toggle');
     if (themeBtn) {
-      themeBtn.innerHTML = '<i data-lucide="moon"></i><span>Mode Sombre</span>';
+      themeBtn.innerHTML = '<i data-lucide="moon"></i><span>' + t('theme.dark') + '</span>';
       if (window.lucide) window.lucide.createIcons();
     }
   }
@@ -295,7 +296,7 @@ function setupFilterHandlers() {
   syncProcedureButtons();
   const departmentSelect = document.getElementById('department-select');
   [...Object.keys(DEPT_COORDS), '976'].sort().forEach(code => {
-    departmentSelect.add(new Option('Département ' + code, code));
+    departmentSelect.add(new Option(t('dept', { code }), code));
   });
   departmentSelect.value = state.departmentCode;
   document.getElementById('city-input').value = state.city;
@@ -476,7 +477,7 @@ function setupSettingsModal() {
     localStorage.setItem('rebond_pappers_key', pappersKey);
     
     closeModal();
-    showNotification("Paramètres enregistrés.");
+    showNotification(t('settings.saved'));
     
     // Refresh
     state.offset = 0;
@@ -550,17 +551,17 @@ async function fetchFreshness() {
     // Le BODACC paraît du mardi au samedi : 4 jours sans parution restent normaux.
     const fresh = ageDays <= 4;
     if (badge) {
-      badge.textContent = fresh ? `À jour · ${label}` : `Dernière parution : ${label}`;
+      badge.textContent = t(fresh ? 'fresh.upToDate' : 'fresh.last', { date: label });
       badge.classList.add(fresh ? 'is-fresh' : 'is-stale');
     }
     if (line) {
-      line.textContent = `Dernière parution BODACC : ${label}` +
-        (fresh ? ' · source à jour.' : ` · aucune parution depuis ${ageDays} jours, vérifier sur bodacc.fr.`);
+      line.textContent = t('search.freshness', { date: label }) +
+        (fresh ? t('search.freshOk') : t('search.freshOld', { days: ageDays }));
     }
   } catch (err) {
     console.error('Fraîcheur BODACC indisponible:', err);
-    if (badge) { badge.textContent = 'Indisponible'; badge.classList.add('is-error'); }
-    if (line) line.textContent = 'Impossible de joindre le BODACC pour le moment : la recherche peut échouer.';
+    if (badge) { badge.textContent = t('fresh.unavailable'); badge.classList.add('is-error'); }
+    if (line) line.textContent = t('search.freshError');
   }
 }
 
@@ -601,7 +602,7 @@ async function fetchRecords() {
     if (source === 'local_parquet') {
       infoTagText.innerHTML = `<strong>Base de données locale active (Parquet)</strong> : Chargement instantané de 100% de vos données.`;
     } else {
-      infoTagText.textContent = "Annonces légales officielles (BODACC, interrogé en direct). Une procédure collective est une piste à approcher, pas une offre de vente ni un local disponible.";
+      infoTagText.textContent = t('info.tag');
     }
 
     renderTable();
@@ -692,18 +693,18 @@ function updateNafStatus(scanned, keptCount = 0, pendingCount = 0) {
   const status = document.getElementById('naf-status');
   const summary = document.getElementById('naf-summary');
   const n = state.nafSelection.size;
-  if (summary) summary.textContent = n ? `${n} code${n > 1 ? 's' : ''} coché${n > 1 ? 's' : ''}` : 'toutes activités';
+  if (summary) summary.textContent = n ? t('naf.codes', { n }) : t('naf.summaryAll');
   if (!status) return;
   if (!scanned) {
-    status.textContent = 'Filtre NAF désactivé : toutes les activités sont affichées.';
+    status.textContent = t('naf.disabled');
     return;
   }
-  let text = `${keptCount.toLocaleString('fr-FR')} entreprise${keptCount > 1 ? 's' : ''} aux activités cochées, parmi ${scanned.rows.length.toLocaleString('fr-FR')} annonces examinées`;
+  let text = t('naf.kept', { n: keptCount, scanned: scanned.rows.length });
   if (scanned.total > scanned.rows.length) {
-    text += ` (les ${MAX_SCAN.toLocaleString('fr-FR')} plus récentes sur ${scanned.total.toLocaleString('fr-FR')} : réduisez les dates pour remonter plus loin)`;
+    text += t('naf.capped', { max: MAX_SCAN, total: scanned.total });
   }
   text += '.';
-  if (pendingCount) text += ` ${pendingCount} code${pendingCount > 1 ? 's' : ''} NAF en cours de vérification : la liste se complète.`;
+  if (pendingCount) text += t('naf.pending', { n: pendingCount });
   status.textContent = text;
 }
 
@@ -723,7 +724,7 @@ function renderNafGroups() {
     groupBox.checked = checked === codes.length;
     groupBox.indeterminate = checked > 0 && checked < codes.length;
     const legendLabel = document.createElement('label');
-    legendLabel.append(groupBox, ' ' + group.label);
+    legendLabel.append(groupBox, ' ' + nafLabel('group', group.id, group.label));
     legend.append(legendLabel);
     fieldset.append(legend);
     for (const [code, label] of group.codes) {
@@ -736,7 +737,7 @@ function renderNafGroups() {
       const codeEl = document.createElement('code');
       codeEl.textContent = code;
       item.title = state.codesNaf[code] || label;
-      item.append(box, codeEl, ' ' + label);
+      item.append(box, codeEl, ' ' + nafLabel('code', code, label));
       fieldset.append(item);
     }
     container.append(fieldset);
@@ -783,8 +784,8 @@ function renderTable() {
   tbody.innerHTML = '';
 
   // Update active filters counter
-  document.getElementById('active-filters-count').textContent = state.totalCount.toLocaleString();
-  document.getElementById('pagination-total').textContent = state.totalCount.toLocaleString();
+  document.getElementById('active-filters-count').textContent = fmt(state.totalCount);
+  document.getElementById('pagination-total').textContent = fmt(state.totalCount);
 
   if (state.records.length === 0) {
     tbody.innerHTML = `
@@ -792,7 +793,7 @@ function renderTable() {
         <td colspan="9" class="text-center" style="padding: 40px; text-align: center; color: var(--text-muted);">
           <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
             <i data-lucide="inbox" style="width: 32px; height: 32px; color: var(--text-dimmed);"></i>
-            <span>${state.nafPending ? 'Vérification des codes NAF en cours : les résultats apparaissent au fur et à mesure…' : 'Aucune annonce ne correspond à vos critères de recherche.'}</span>
+            <span>${state.nafPending ? t('table.pending') : t('table.empty')}</span>
           </div>
         </td>
       </tr>
@@ -912,8 +913,8 @@ function renderErrorState() {
       <td colspan="9" style="padding: 40px; text-align: center; color: var(--color-liquidation);">
         <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
           <i data-lucide="cloud-off" style="width: 32px; height: 32px;"></i>
-          <span>Une erreur est survenue lors de la connexion à l'API du BODACC.</span>
-          <button class="btn btn-secondary" style="margin-top: 10px;" onclick="window.location.reload()">Recharger la page</button>
+          <span>${t('table.error')}</span>
+          <button class="btn btn-secondary" style="margin-top: 10px;" onclick="window.location.reload()">${t('table.reload')}</button>
         </div>
       </td>
     </tr>
@@ -1199,7 +1200,7 @@ function updatePaginationControls() {
   const currentEnd = Math.min(state.offset + state.limit, state.totalCount);
 
   rangeLabel.textContent = `${currentStart}-${currentEnd}`;
-  totalLabel.textContent = state.totalCount.toLocaleString();
+  totalLabel.textContent = fmt(state.totalCount);
 
   prevBtn.disabled = state.offset === 0;
   nextBtn.disabled = currentEnd >= state.totalCount;
@@ -1232,7 +1233,7 @@ function formatDate(dateStr) {
   try {
     const d = new Date(dateStr);
     if (isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+    return d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
   } catch {
     return dateStr;
   }
