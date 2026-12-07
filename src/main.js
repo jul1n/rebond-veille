@@ -2,6 +2,7 @@
 import './style.css';
 import './opportunities.js';
 import { entreprises } from './entreprises.js';
+import { NAF_GROUPS, ALL_CODES, defaultSelection, filterRows, sirenFromRegistre } from './naf.js';
 
 // Migration des anciennes clés « bailance_* » (avant le renommage en Rebond) :
 // copie une fois chaque valeur vers « rebond_* », puis supprime l'ancienne clé.
@@ -25,7 +26,9 @@ const state = {
   family: 'collective',      // 'collective', 'dpc', 'modification', 'creation', 'radiation', 'vente', 'all_families'
   dateStart: '',
   dateEnd: '',
-  limit: 20,                 // 20 annonces par page : la page reste lisible
+  limit: 25,                 // 25 annonces par page au minimum
+  nafSelection: loadNafSelection(),
+  nafIncludeUnknown: localStorage.getItem('rebond_naf_unknown') === '1',
   offset: 0,
   sortField: 'dateparution',
   sortOrder: 'desc',
@@ -41,6 +44,49 @@ const state = {
 
 // Avant la file d'attente, une réponse 429 de l'API était enregistrée comme « Non spécifié ».
 // On purge une fois ces entrées pour que les SIREN concernés soient de nouveau interrogés.
+function loadNafSelection() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('rebond_naf_selection'));
+    if (Array.isArray(saved)) return new Set(saved.filter(code => ALL_CODES.has(code)));
+  } catch {}
+  return defaultSelection();
+}
+
+function saveNafSelection() {
+  localStorage.setItem('rebond_naf_selection', JSON.stringify([...state.nafSelection]));
+  localStorage.setItem('rebond_naf_unknown', state.nafIncludeUnknown ? '1' : '0');
+}
+
+// Index SIREN -> code NAF : précalculé chaque jour (data/naf.json), complété en direct.
+const nafIndex = new Map();
+const liveNafCodes = JSON.parse(localStorage.getItem('rebond_naf_codes') || '{}');
+let liveNafSaveTimer = null;
+
+async function loadNafIndex() {
+  for (const [siren, code] of Object.entries(liveNafCodes)) nafIndex.set(siren, code);
+  try {
+    const res = await fetch(import.meta.env.BASE_URL + 'data/naf.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    for (const [siren, code] of Object.entries(data.codes || {})) nafIndex.set(siren, code);
+  } catch (err) {
+    console.warn('Index NAF indisponible, vérification en direct :', err.message);
+  }
+}
+
+function rememberNaf(siren, code) {
+  nafIndex.set(siren, code);
+  liveNafCodes[siren] = code;
+  clearTimeout(liveNafSaveTimer);
+  liveNafSaveTimer = setTimeout(() => localStorage.setItem('rebond_naf_codes', JSON.stringify(liveNafCodes)), 1000);
+}
+
+function apeLabelFor(code) {
+  if (!code) return 'Non spécifié';
+  const label = state.codesNaf[code] || state.codesNaf[code.replace('.', '')] || code;
+  return `${code} - ${label}`;
+}
+
 function loadSirenApeCache() {
   const cache = JSON.parse(localStorage.getItem('rebond_siren_ape_cache') || '{}');
   if (localStorage.getItem('rebond_siren_ape_cache_version') !== '2') {
@@ -99,6 +145,7 @@ async function fetchApeLabel(siren) {
   const cleanSiren = siren.replace(/\s/g, '');
   if (!cleanSiren || cleanSiren.length !== 9) return '---';
   
+  if (nafIndex.has(cleanSiren)) return apeLabelFor(nafIndex.get(cleanSiren));
   if (state.sirenApeCache[cleanSiren]) {
     return state.sirenApeCache[cleanSiren];
   }
@@ -113,6 +160,7 @@ async function fetchApeLabel(siren) {
   }
 
   const apeCode = entreprise?.activite_principale;
+  rememberNaf(cleanSiren, apeCode ?? null);
   let fullLabel = 'Non spécifié';
   if (apeCode) {
     const label = state.codesNaf[apeCode] || state.codesNaf[apeCode.replace('.', '')] || apeCode;
@@ -180,7 +228,9 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('api-limit').value = state.limit;
 
   // Load stats & data
-  loadCodesNaf().then(() => {
+  setupNafFilter();
+  Promise.all([loadCodesNaf(), loadNafIndex()]).then(() => {
+    renderNafGroups();
     fetchFreshness();
     fetchRecords();
   });
@@ -304,8 +354,8 @@ function setupFilterHandlers() {
   document.getElementById('btn-reset').addEventListener('click', () => {
     clearTimeout(searchTimeout);
     clearTimeout(cityTimeout);
-    document.getElementById('department-select').value = '';
-    document.getElementById('city-input').value = '';
+    document.getElementById('department-select').value = '92';
+    document.getElementById('city-input').value = 'Neuilly-sur-Seine';
     document.getElementById('search-input').value = '';
     document.getElementById('region-select').value = '';
     document.getElementById('family-select').value = 'collective';
@@ -318,9 +368,13 @@ function setupFilterHandlers() {
     state.dateStart = '';
     state.dateEnd = '';
     state.activeProcedures = [];
-    state.departmentCode = '';
-    state.city = '';
+    state.departmentCode = '92';
+    state.city = 'Neuilly-sur-Seine';
     state.offset = 0;
+    state.nafSelection = defaultSelection();
+    state.nafIncludeUnknown = false;
+    saveNafSelection();
+    renderNafGroups();
 
     syncProcedureButtons();
 
@@ -519,7 +573,15 @@ async function fetchRecords() {
   try {
     const where = buildWhereClause();
     const order = `${state.sortField} ${state.sortOrder}`;
-    
+
+    if (state.nafSelection.size > 0) {
+      const scanned = await scanBodacc(where, order);
+      await renderNafPage(scanned);
+      return;
+    }
+    state.nafPending = 0;
+    updateNafStatus(null);
+
     const params = {
       limit: state.limit,
       offset: state.offset,
@@ -553,6 +615,168 @@ async function fetchRecords() {
   }
 }
 
+// --- Filtre NAF ---
+// Le BODACC ne connaît pas le code NAF : on examine les annonces de la recherche
+// (identifiant et SIREN seulement), on garde celles dont le code est coché, puis
+// on ne charge le détail que des annonces de la page affichée.
+const MAX_SCAN = 2000;
+let scan = null;
+let nafRenderToken = 0;
+let nafRefreshTimer = null;
+
+async function scanBodacc(where, order) {
+  const key = where + '|' + order;
+  if (scan && scan.key === key) return scan;
+  const base = { select: 'id,registre', order_by: order, limit: 100 };
+  if (where) base.where = where;
+  const first = await fetchWithFallback({ ...base, offset: 0 });
+  const total = first.data.total_count || 0;
+  const pages = [first.data.results || []];
+  const offsets = [];
+  for (let o = 100; o < Math.min(total, MAX_SCAN); o += 100) offsets.push(o);
+  for (let i = 0; i < offsets.length; i += 4) {
+    const chunk = await Promise.all(offsets.slice(i, i + 4).map(offset => fetchWithFallback({ ...base, offset })));
+    chunk.forEach(c => pages.push(c.data.results || []));
+  }
+  const rows = pages.flat().map(r => ({ id: r.id, siren: sirenFromRegistre(r.registre) }));
+  scan = { key, rows, total };
+  return scan;
+}
+
+async function renderNafPage(scanned) {
+  const token = ++nafRenderToken;
+  const { kept, pending } = filterRows(scanned.rows, nafIndex, state.nafSelection, state.nafIncludeUnknown);
+  state.totalCount = kept.length;
+  if (state.offset >= kept.length) state.offset = Math.max(0, Math.floor((kept.length - 1) / state.limit) * state.limit);
+  const ids = kept.slice(state.offset, state.offset + state.limit).map(r => r.id);
+  let records = [];
+  if (ids.length) {
+    const { data } = await fetchWithFallback({ where: `id in (${ids.map(id => JSON.stringify(id)).join(', ')})`, limit: ids.length });
+    const byId = new Map((data.results || []).map(r => [r.id, r]));
+    records = ids.map(id => byId.get(id)).filter(Boolean);
+  }
+  if (token !== nafRenderToken) return;
+  state.records = records;
+  state.nafPending = pending.length;
+  renderTable();
+  updatePaginationControls();
+  updateNafStatus(scanned, kept.length, pending.length);
+  resolvePendingNaf(pending, scanned.key);
+}
+
+const queuedNaf = new Set();
+function resolvePendingNaf(sirens, key) {
+  for (const siren of sirens) {
+    if (!siren || queuedNaf.has(siren)) continue;
+    queuedNaf.add(siren);
+    entreprises.lookup(siren)
+      .then(e => rememberNaf(siren, e?.activite_principale ?? null))
+      .catch(() => {})
+      .finally(() => {
+        queuedNaf.delete(siren);
+        scheduleNafRefresh(key);
+      });
+  }
+}
+
+function scheduleNafRefresh(key) {
+  clearTimeout(nafRefreshTimer);
+  nafRefreshTimer = setTimeout(() => {
+    if (scan && scan.key === key && !state.loading && state.nafSelection.size > 0) {
+      renderNafPage(scan).catch(err => console.error('Mise à jour du filtre NAF :', err));
+    }
+  }, queuedNaf.size ? 3000 : 300);
+}
+
+function updateNafStatus(scanned, keptCount = 0, pendingCount = 0) {
+  const status = document.getElementById('naf-status');
+  const summary = document.getElementById('naf-summary');
+  const n = state.nafSelection.size;
+  if (summary) summary.textContent = n ? `${n} code${n > 1 ? 's' : ''} coché${n > 1 ? 's' : ''}` : 'toutes activités';
+  if (!status) return;
+  if (!scanned) {
+    status.textContent = 'Filtre NAF désactivé : toutes les activités sont affichées.';
+    return;
+  }
+  let text = `${keptCount.toLocaleString('fr-FR')} entreprise${keptCount > 1 ? 's' : ''} aux activités cochées, parmi ${scanned.rows.length.toLocaleString('fr-FR')} annonces examinées`;
+  if (scanned.total > scanned.rows.length) {
+    text += ` (les ${MAX_SCAN.toLocaleString('fr-FR')} plus récentes sur ${scanned.total.toLocaleString('fr-FR')} : réduisez les dates pour remonter plus loin)`;
+  }
+  text += '.';
+  if (pendingCount) text += ` ${pendingCount} code${pendingCount > 1 ? 's' : ''} NAF en cours de vérification : la liste se complète.`;
+  status.textContent = text;
+}
+
+function renderNafGroups() {
+  const container = document.getElementById('naf-groups');
+  if (!container) return;
+  container.replaceChildren();
+  for (const group of NAF_GROUPS) {
+    const fieldset = document.createElement('fieldset');
+    fieldset.className = 'naf-group';
+    const legend = document.createElement('legend');
+    const groupBox = document.createElement('input');
+    groupBox.type = 'checkbox';
+    groupBox.dataset.group = group.id;
+    const codes = group.codes.map(([code]) => code);
+    const checked = codes.filter(code => state.nafSelection.has(code)).length;
+    groupBox.checked = checked === codes.length;
+    groupBox.indeterminate = checked > 0 && checked < codes.length;
+    const legendLabel = document.createElement('label');
+    legendLabel.append(groupBox, ' ' + group.label);
+    legend.append(legendLabel);
+    fieldset.append(legend);
+    for (const [code, label] of group.codes) {
+      const item = document.createElement('label');
+      item.className = 'naf-code';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.value = code;
+      box.checked = state.nafSelection.has(code);
+      const codeEl = document.createElement('code');
+      codeEl.textContent = code;
+      item.title = state.codesNaf[code] || label;
+      item.append(box, codeEl, ' ' + label);
+      fieldset.append(item);
+    }
+    container.append(fieldset);
+  }
+  const unknown = document.getElementById('naf-unknown');
+  if (unknown) unknown.checked = state.nafIncludeUnknown;
+  updateNafStatus(scan && state.nafSelection.size ? scan : null);
+}
+
+function setupNafFilter() {
+  const container = document.getElementById('naf-groups');
+  if (!container) return;
+  let timer;
+  const apply = () => {
+    saveNafSelection();
+    renderNafGroups();
+    clearTimeout(timer);
+    timer = setTimeout(() => { state.offset = 0; fetchRecords(); }, 300);
+  };
+  container.addEventListener('change', event => {
+    const box = event.target;
+    if (box.dataset.group) {
+      const group = NAF_GROUPS.find(g => g.id === box.dataset.group);
+      for (const [code] of group.codes) box.checked ? state.nafSelection.add(code) : state.nafSelection.delete(code);
+    } else if (box.value) {
+      box.checked ? state.nafSelection.add(box.value) : state.nafSelection.delete(box.value);
+    }
+    apply();
+  });
+  document.getElementById('naf-unknown').addEventListener('change', e => {
+    state.nafIncludeUnknown = e.target.checked;
+    apply();
+  });
+  document.querySelectorAll('[data-naf-preset]').forEach(btn => btn.addEventListener('click', () => {
+    const preset = btn.dataset.nafPreset;
+    state.nafSelection = preset === 'default' ? defaultSelection() : preset === 'all' ? new Set(ALL_CODES) : new Set();
+    apply();
+  }));
+}
+
 // Render data table rows
 function renderTable() {
   const tbody = document.getElementById('table-body');
@@ -568,7 +792,7 @@ function renderTable() {
         <td colspan="9" class="text-center" style="padding: 40px; text-align: center; color: var(--text-muted);">
           <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
             <i data-lucide="inbox" style="width: 32px; height: 32px; color: var(--text-dimmed);"></i>
-            <span>Aucune annonce ne correspond à vos critères de recherche.</span>
+            <span>${state.nafPending ? 'Vérification des codes NAF en cours : les résultats apparaissent au fur et à mesure…' : 'Aucune annonce ne correspond à vos critères de recherche.'}</span>
           </div>
         </td>
       </tr>

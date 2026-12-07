@@ -37,3 +37,18 @@ aussi le faire : c'est GitHub Actions qui le fait aujourd'hui.
 Un serveur devient utile pour protéger une clé Pappers partagée, centraliser
 les favoris entre appareils et conserver des données privées.
 Aucun contenu ni service du VPS existant n'a été inspecté ou modifié.
+
+## Index des codes NAF
+
+Le BODACC ne donne pas le code NAF des entreprises. Le filtre « Activités » de la
+recherche s'appuie sur public/data/naf.json (SIREN -> code NAF, ou null si introuvable),
+construit par scripts/sync-naf.mjs à partir de l'API Recherche d'entreprises :
+
+    node scripts/sync-naf.mjs
+    node --test scripts/naf.test.mjs
+
+Périmètre précalculé : ouvertures de procédures collectives à Neuilly-sur-Seine
+(toutes dates) et dans les Hauts-de-Seine (12 derniers mois). Le script est
+incrémental, borné à 25 minutes (NAF_MAX_MINUTES), et tourne dans le workflow
+quotidien. Hors de ce périmètre, la page vérifie les codes en direct (4 requêtes
+par seconde au plus) et la liste se complète au fur et à mesure.

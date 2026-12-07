@@ -1519,3 +1519,46 @@ html { scroll-behavior: smooth; }
 .procedure-tag { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--accent-glow); color: var(--accent-light); }
 .procedure-best { border-color: rgba(22, 163, 74, .35); }
 .procedure-best .procedure-tag { background: rgba(22, 163, 74, .12); color: var(--color-autres); }
+
+/* --- Infobulles de l'en-tête --- */
+.tip { position: relative; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: help; }
+a.tip { cursor: pointer; color: var(--primary-light); font-weight: 600; }
+.tip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 3px; }
+.tip::after {
+  content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%) translateY(4px);
+  width: max-content; max-width: min(300px, 80vw); padding: 9px 12px; border-radius: 8px;
+  background: var(--text-main); color: var(--bg-card); font-size: 12.5px; font-weight: 400; line-height: 1.5;
+  text-align: left; white-space: normal; box-shadow: 0 8px 24px rgba(0,0,0,.18);
+  opacity: 0; pointer-events: none; transition: opacity .15s ease, transform .15s ease; z-index: 50;
+}
+.tip:hover::after, .tip:focus-visible::after, .tip:focus::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+.chapeau-hint { font-size: 13px !important; color: var(--text-dimmed) !important; }
+.procedure h3 a.tip { color: var(--text-main); }
+
+/* --- Filtre NAF --- */
+.naf-filter { display: flex; flex-direction: column; gap: 8px; }
+.naf-filter details { border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-card); }
+.naf-filter summary { cursor: pointer; padding: 10px 14px; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-main); list-style: none; }
+.naf-filter summary::-webkit-details-marker { display: none; }
+.naf-filter summary::after { content: '▾'; margin-left: auto; color: var(--text-dimmed); }
+.naf-filter details[open] summary::after { content: '▴'; }
+.naf-filter summary i { width: 16px; height: 16px; color: var(--primary-light); }
+.naf-panel { padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
+.naf-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.naf-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.naf-group { border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 4px; }
+.naf-group legend { font-weight: 600; font-size: 13.5px; color: var(--text-main); padding: 0 4px; }
+.naf-group legend label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.naf-code { display: flex; gap: 6px; align-items: baseline; font-size: 13px; color: var(--text-muted); cursor: pointer; line-height: 1.4; }
+.naf-code code { font-size: 12px; color: var(--text-main); background: var(--bg-card-hover); padding: 0 5px; border-radius: 4px; }
+.naf-unknown { font-size: 13px; color: var(--text-muted); display: flex; gap: 6px; align-items: center; }
+.naf-status { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+/* --- Relevé bonus en liste --- */
+.bonus-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.bonus-source { border-top: 1px solid var(--border-color); padding-top: 10px; }
+.bonus-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--text-main); }
+.bonus-count { font-size: 13px; color: var(--text-dimmed); }
+.bonus-source ul { margin: 6px 0 0 18px; font-size: 13.5px; color: var(--text-muted); line-height: 1.6; }
+.bonus-source a { color: var(--primary-light); font-weight: 600; text-decoration: none; }
+.bonus-foot { font-size: 13px; color: var(--text-dimmed); margin-top: 4px; }

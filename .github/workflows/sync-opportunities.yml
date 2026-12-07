@@ -12,7 +12,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     permissions:
       contents: write
       actions: write
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test scripts/sync-opportunities.test.mjs
+      - run: node --test scripts/sync-opportunities.test.mjs scripts/naf.test.mjs scripts/entreprises.test.mjs
       - name: Relever les annonces
         id: sync
         # Le script sort en erreur dès qu'une source échoue, mais il écrit toujours
@@ -37,18 +37,23 @@ jobs:
             const geo = d.sources.find(s => s.id === "geolocaux");
             require("fs").appendFileSync(process.env.GITHUB_OUTPUT, `geolocaux=${geo?.status || "absent"}\n`);
           '
+      - name: Compléter l'index des codes NAF
+        # Ajoute le code NAF des nouvelles entreprises en procédure (Neuilly, 92 sur 12 mois).
+        # Incrémental et borné à 25 minutes ; un échec n'empêche pas de publier le relevé.
+        continue-on-error: true
+        run: node scripts/sync-naf.mjs
       - name: Publier le relevé
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- public/data/opportunities.json; then
-            echo "Relevé inchangé."
+          git add -A public/data
+          if git diff --cached --quiet; then
+            echo "Relevé et index NAF inchangés."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/opportunities.json
-          git commit -m "Relevé quotidien des annonces"
+          git commit -m "Relevé quotidien des annonces et des codes NAF"
           git push
           # Un push fait avec le jeton du workflow ne déclenche pas le déploiement : on le lance.
           gh workflow run pages.yml --ref main
