@@ -1,15 +1,31 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-14T22:54:29.683Z",
+  "generated_at": "2026-12-16T01:21:14.921Z",
   "sources": [
     {
       "id": "geolocaux",
       "url": "https://www.geolocaux.com/location/local-commercial/neuilly-sur-seine-92200/",
       "scope": "Locaux commerciaux à louer à Neuilly-sur-Seine",
-      "last_success": "2026-12-14T22:54:28.216Z",
-      "last_attempt": "2026-12-14T22:54:28.216Z",
+      "last_success": "2026-12-16T01:21:13.408Z",
+      "last_attempt": "2026-12-16T01:21:13.408Z",
       "status": "ok",
       "annonces": [
+        {
+          "source": "geolocaux",
+          "source_id": "753411",
+          "source_url": "https://www.geolocaux.com/annonce/location-local-commercial-neuilly-sur-seine-pont-de-neuilly-753411.html",
+          "titre": "Location local commercial Neuilly-sur-Seine - Pont de Neuilly",
+          "type_opportunite": "location_local",
+          "ville": "Neuilly-sur-Seine",
+          "departement": "92",
+          "surface_m2": 95,
+          "loyer_mensuel_eur": 2295.8,
+          "taxes_charges": null,
+          "reference": "KI1-3369",
+          "agence": "Korn Immobilier Commercial",
+          "activite_bio_confirmee": false,
+          "statut": "observe_en_ligne"
+        },
         {
           "source": "geolocaux",
           "source_id": "706681",
@@ -32,7 +48,7 @@
       "id": "bpifrance",
       "url": "https://reprise-entreprise.bpifrance.fr/recherche?sorts=Trier-par-recent-desc&searchText=bio&locationList%5B%5D=d-92&transfertPrice=0%3B5000&turnover=0%3B20000&employeesCount=0%3B200",
       "scope": "Mot-clé bio · Hauts-de-Seine · plafonds du formulaire source",
-      "last_attempt": "2026-12-14T22:54:29.463Z",
+      "last_attempt": "2026-12-16T01:21:14.497Z",
       "last_success": "2026-12-06T16:48:20.531Z",
       "status": "error",
       "error": "HTTP 403",
