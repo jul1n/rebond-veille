@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test scripts/sync-opportunities.test.mjs scripts/naf.test.mjs scripts/entreprises.test.mjs
+      - run: node --test scripts/sync-opportunities.test.mjs scripts/naf.test.mjs scripts/entreprises.test.mjs scripts/build-feed.test.mjs
       - name: Relever les annonces
         id: sync
         # Le script sort en erreur dès qu'une source échoue, mais il écrit toujours
@@ -37,6 +37,10 @@ jobs:
             const geo = d.sources.find(s => s.id === "geolocaux");
             require("fs").appendFileSync(process.env.GITHUB_OUTPUT, `geolocaux=${geo?.status || "absent"}\n`);
           '
+      - name: Mettre à jour le flux RSS
+        # Un échec laisse le flux de la veille en place.
+        continue-on-error: true
+        run: node scripts/build-feed.mjs
       - name: Compléter l'index des codes NAF
         # Ajoute le code NAF des nouvelles entreprises en procédure (Neuilly, 92 sur 12 mois).
         # Incrémental et borné à 25 minutes ; un échec n'empêche pas de publier le relevé.

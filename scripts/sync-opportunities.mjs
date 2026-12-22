@@ -81,6 +81,11 @@ export function parseBpi(html) {
   if(total!==records.length)throw Error('Résultats Bpifrance incomplets : pagination à traiter');
   return records;
 }
+// Date à laquelle chaque annonce a été vue pour la première fois : c'est elle qui rend une annonce « nouvelle » dans le flux RSS.
+export function keepFirstSeen(rows, old, now) {
+  const known=new Map((old?.annonces??[]).map(a=>[a.source_id,a.first_seen??old.last_success??now]));
+  return rows.map(a=>({...a,first_seen:known.get(a.source_id)??now}));
+}
 async function get(url) {
   const res=await fetch(url,{signal:AbortSignal.timeout(30000),headers:{'User-Agent':'Rebond-Veille/1.0'}});
   if(!res.ok)throw Error('HTTP '+res.status);
@@ -94,9 +99,10 @@ export async function sync() {
     ['bpifrance',BPI_URL,parseBpi,'Mot-clé bio · Hauts-de-Seine · plafonds du formulaire source']
   ]) {
     const attempt=new Date().toISOString();
-    try {const annonces=parse(await get(url));sources.push({id,url,scope,last_success:attempt,last_attempt:attempt,status:'ok',annonces});}
+    const old=previous.sources.find(s=>s.id===id);
+    try {const annonces=keepFirstSeen(parse(await get(url)),old,attempt);sources.push({id,url,scope,last_success:attempt,last_attempt:attempt,status:'ok',annonces});}
     catch(error) {
-      failures++;const old=previous.sources.find(s=>s.id===id);
+      failures++;
       sources.push({...old,id,url,scope,last_attempt:attempt,last_success:old?.last_success??null,status:'error',error:error.message,annonces:old?.annonces??[]});
       console.error(id+': '+error.message);
     }

@@ -29,6 +29,13 @@ Le 6 décembre 2026, Bpifrance répond 403 au script :
 le zéro initial a été vérifié dans le navigateur public. Ce n'est pas une
 synchronisation automatisée Bpifrance fonctionnelle.
 
+## Flux RSS
+
+scripts/build-feed.mjs écrit public/data/annonces.xml : annonces relevées et ouvertures de
+procédures collectives à Neuilly parues au BODACC depuis 180 jours. Une annonce est nouvelle
+à la date first_seen, posée la première fois que le relevé la voit. Le flux est refait chaque jour
+par le workflow. Pour recevoir un courriel, donner son adresse à un service « RSS vers courriel ».
+
 ## VPS
 
 Aucun VPS n'est requis pour servir ce site et ses relevés JSON publics.
