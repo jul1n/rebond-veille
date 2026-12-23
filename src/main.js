@@ -1,5 +1,6 @@
 // Import Styles
 import './style.css';
+import './icons.js';
 import { t, nafLabel, fmt, locale } from './i18n.js';
 import './opportunities.js';
 import { entreprises } from './entreprises.js';
@@ -129,13 +130,9 @@ const DEPT_COORDS = {
 // Load NAF/APE definitions on boot
 async function loadCodesNaf() {
   try {
-    const res = await fetch('https://raw.githubusercontent.com/SocialGouv/codes-naf/master/index.json');
-    if (res.ok) {
-      const data = await res.json();
-      data.forEach(item => {
-        state.codesNaf[item.id] = item.label;
-      });
-    }
+    // Liste copiée dans le projet : l'adresse GitHub d'origine n'existe plus.
+    const { default: labels } = await import('./codes-naf.json');
+    Object.assign(state.codesNaf, labels);
   } catch (err) {
     console.error('Erreur chargement codes NAF:', err);
   }
@@ -1384,7 +1381,7 @@ function showNotification(message) {
   container.style.display = 'flex';
   container.style.alignItems = 'center';
   container.style.gap = '8px';
-  container.innerHTML = `<i data-lucide="check-circle-2" style="width:16px; height:16px; color:var(--primary);"></i> <span>${message}</span>`;
+  container.innerHTML = `<i data-lucide="circle-check" style="width:16px; height:16px; color:var(--primary);"></i> <span>${message}</span>`;
   
   document.body.appendChild(container);
   

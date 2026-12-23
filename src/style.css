@@ -10,22 +10,22 @@
   
   --text-main: #0f172a;
   --text-muted: #475569;
-  --text-dimmed: #64748b;
+  --text-dimmed: #5b6b80;
   
   /* Accent Colors */
-  --primary: #0284c7;        /* Deep Blue/Teal */
+  --primary: #0275ad;        /* Deep Blue/Teal */
   --primary-light: #0369a1;
   --primary-glow: rgba(2, 132, 199, 0.1);
   
   --accent: #d97706;         /* Gold/Amber */
-  --accent-light: #b45309;
+  --accent-light: #9a4506;
   --accent-glow: rgba(217, 119, 6, 0.1);
   
   /* Status Colors */
-  --color-liquidation: #dc2626;    /* Crimson Red */
-  --color-redressement: #ea580c;   /* Energetic Orange */
+  --color-liquidation: #c81e1e;    /* Crimson Red */
+  --color-redressement: #b83a0a;   /* Energetic Orange */
   --color-sauvegarde: #2563eb;     /* Calm Blue */
-  --color-autres: #16a34a;         /* Emerald Green for creations/others */
+  --color-autres: #166534;         /* Emerald Green for creations/others */
   
   /* Fonts */
   --font-main: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -48,9 +48,9 @@ body.dark-mode {
   
   --text-main: #f1f5f9;
   --text-muted: #94a3b8;
-  --text-dimmed: #64748b;
+  --text-dimmed: #8a99ae;
   
-  --primary: #0284c7;
+  --primary: #0275ad;
   --primary-light: #38bdf8;
   --primary-glow: rgba(2, 132, 199, 0.15);
   
@@ -58,7 +58,7 @@ body.dark-mode {
   --accent-light: #f59e0b;
   --accent-glow: rgba(217, 119, 6, 0.15);
   
-  --color-liquidation: #ef4444;
+  --color-liquidation: #f87171;
   --color-redressement: #f97316;
   --color-sauvegarde: #3b82f6;
   --color-autres: #10b981;
@@ -205,7 +205,7 @@ body.dark-mode .nav-item.active {
 }
 
 .badge-accent {
-  background-color: var(--accent);
+  background-color: #9a4506;
   color: #fff;
 }
 
@@ -314,7 +314,7 @@ body.dark-mode .kpi-card:hover {
   height: 20px;
 }
 
-.text-primary { color: var(--primary); }
+.text-primary { color: var(--primary-light); }
 .text-gold { color: var(--accent); }
 .text-danger { color: var(--color-liquidation); }
 .text-warning { color: var(--color-redressement); }
@@ -585,7 +585,7 @@ body.dark-mode .btn-secondary:hover {
 
 .result-count {
   font-weight: 600;
-  color: var(--primary);
+  color: var(--primary-light);
 }
 
 /* TABLE CONTAINER & STYLE */
@@ -648,7 +648,7 @@ body.dark-mode .annonces-table th.sortable:hover {
 
 .sort-icon.active {
   opacity: 1;
-  color: var(--primary);
+  color: var(--primary-light);
 }
 
 .annonces-table td {
@@ -901,7 +901,7 @@ body.dark-mode .page-num:hover {
 .page-num.active {
   background-color: var(--bg-card-hover);
   border-color: var(--primary);
-  color: var(--primary);
+  color: var(--primary-light);
   font-weight: 700;
 }
 
@@ -981,7 +981,8 @@ body.dark-mode .leaflet-container {
   display: flex;
   flex-direction: column;
   transform: translateX(100%);
-  transition: transform var(--transition-speed) cubic-bezier(0.16, 1, 0.3, 1);
+  visibility: hidden; /* fermé : hors du parcours au clavier */
+  transition: transform var(--transition-speed) cubic-bezier(0.16, 1, 0.3, 1), visibility var(--transition-speed);
 }
 
 body.dark-mode .drawer {
@@ -990,6 +991,7 @@ body.dark-mode .drawer {
 
 .drawer.active {
   transform: translateX(0);
+  visibility: visible;
 }
 
 .drawer-header {
@@ -1425,7 +1427,7 @@ body.dark-mode .form-row select {
 .source-card { border:1px solid var(--border-color); padding:16px; border-radius:10px; }
 .source-card h3 { margin:0 0 8px; font-size:17px; }
 .source-kind { color:var(--text-muted); font-size:12px; }
-.source-card a { color:var(--primary); }
+.source-card a { color: var(--primary-light); }
 .sources-note { border-top:1px solid var(--border-color); padding-top:12px; }
 
 /* --- Page simplifiée : une seule colonne, sans barre latérale --- */
@@ -1580,3 +1582,9 @@ a.tip { cursor: pointer; color: var(--primary-light); font-weight: 600; }
 .procedure h3 small { font-weight: 400; font-size: 0.75em; color: var(--text-dimmed); }
 .intro-tools .btn { width: auto; }
 @media (max-width: 900px) { .intro-tools { justify-content: flex-start; } }
+
+/* Sur petit écran, l'infobulle s'affiche en bas : à côté du mot, elle sortait de l'écran. */
+@media (max-width: 700px) {
+  .tip::after { position: fixed; left: 16px; right: 16px; bottom: 16px; width: auto; max-width: none; transform: translateY(4px); }
+  .tip:hover::after, .tip:focus-visible::after, .tip:focus::after { transform: none; }
+}

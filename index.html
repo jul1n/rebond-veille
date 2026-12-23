@@ -2,6 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
+    <link rel="alternate" type="application/rss+xml" title="Rebond · nouvelles annonces" href="./data/annonces.xml" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Rebond · Pour Alexandre et Evgeniya — boutique ou local à Neuilly-sur-Seine</title>
@@ -9,8 +10,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Lucide Icons via CDN -->
-    <script src="https://unpkg.com/lucide@latest"></script>
   </head>
   <body>
     <div class="app-container">
@@ -141,11 +140,11 @@
           <div class="filters-row">
             <div class="search-wrapper">
               <i data-lucide="search" class="search-icon"></i>
-              <input type="text" id="search-input" placeholder="Rechercher une société, SIREN, ville, code postal..." />
+              <input type="text" id="search-input" aria-label="Rechercher une annonce" placeholder="Rechercher une société, SIREN, ville, code postal..." />
             </div>
 
             <div class="select-wrapper">
-              <select id="region-select">
+              <select id="region-select" aria-label="Région">
                 <option value="">Toutes les Régions</option>
                 <option value="11">Île-de-France</option>
                 <option value="24">Centre-Val de Loire</option>
@@ -172,7 +171,7 @@
               <input type="text" id="city-input" value="Neuilly-sur-Seine" aria-label="Ville exacte" placeholder="Ville exacte (ex. Lyon)" />
             </div>
             <div class="select-wrapper">
-              <select id="family-select">
+              <select id="family-select" aria-label="Type d'annonce">
                 <option value="collective">Procédures collectives (Par défaut)</option>
                 <option value="dpc">Dépôts des comptes</option>
                 <option value="modification">Modifications diverses</option>
@@ -184,9 +183,9 @@
             </div>
 
             <div class="date-wrapper">
-              <input type="date" id="date-start" placeholder="Date Début" title="Date de début de parution" />
+              <input type="date" id="date-start" aria-label="Date de début de parution" placeholder="Date Début" title="Date de début de parution" />
               <span class="date-separator">à</span>
-              <input type="date" id="date-end" placeholder="Date Fin" title="Date de fin de parution" />
+              <input type="date" id="date-end" aria-label="Date de fin de parution" placeholder="Date Fin" title="Date de fin de parution" />
             </div>
 
             <button class="btn btn-secondary" id="btn-reset" title="Réinitialiser tous les filtres">
@@ -226,7 +225,7 @@
         </section>
 
         <!-- TABLE WORKSPACE -->
-        <section class="table-container" id="table-workspace">
+        <section class="table-container" id="table-workspace" role="region" aria-label="Tableau des annonces" tabindex="0">
           <table class="annonces-table">
             <thead>
               <tr>
@@ -262,11 +261,11 @@
             Affichage de <span id="pagination-range">0-0</span> sur <span id="pagination-total">0</span> annonces
           </div>
           <div class="pagination-controls">
-            <button class="btn btn-pagination" id="btn-prev" disabled>
+            <button class="btn btn-pagination" id="btn-prev" aria-label="Page précédente" disabled>
               <i data-lucide="chevron-left"></i>
             </button>
             <div class="pagination-pages" id="pagination-pages"></div>
-            <button class="btn btn-pagination" id="btn-next" disabled>
+            <button class="btn btn-pagination" id="btn-next" aria-label="Page suivante" disabled>
               <i data-lucide="chevron-right"></i>
             </button>
           </div>
@@ -296,6 +295,7 @@
           </div>
           <ul id="opportunities-list" class="bonus-list"></ul>
           <p class="panel-foot"><a href="./data/opportunities.json" download="rebond-opportunites.json">Télécharger les relevés (JSON)</a></p>
+          <p class="panel-foot" id="rss-line"><a id="rss-link" href="./data/annonces.xml">Flux RSS des nouvelles annonces</a> <span id="rss-help">: à ajouter dans un lecteur RSS, ou dans un service « RSS vers courriel », pour être prévenu chaque jour.</span></p>
         </section>
       </main>
 
@@ -307,7 +307,7 @@
             <span class="drawer-pretitle" id="drawer-pretitle">Détails de l'annonce</span>
             <h2 class="drawer-title" id="drawer-company-name">SAS SOCIETE EXEMPLE</h2>
           </div>
-          <button class="btn-close-drawer" id="btn-close-drawer">
+          <button class="btn-close-drawer" id="btn-close-drawer" aria-label="Fermer le détail">
             <i data-lucide="x"></i>
           </button>
         </div>
@@ -328,7 +328,7 @@
       <div class="modal">
         <div class="modal-header">
           <h3>Paramètres du compte</h3>
-          <button class="btn-close-modal" id="btn-close-modal"><i data-lucide="x"></i></button>
+          <button class="btn-close-modal" id="btn-close-modal" aria-label="Fermer les paramètres"><i data-lucide="x"></i></button>
         </div>
         <div class="modal-body">
           <div class="settings-group">
