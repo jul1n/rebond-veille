@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rebond : repérer un commerce à reprendre dans les annonces légales</title>
+<meta name="description" content="Rebond interroge le BODACC et trie les annonces par procédure, métier, ville et date. Essayez-le sur la maquette en carton d’une vraie ville, avec des commerces inventés.">
+<meta name="theme-color" content="#dde5e3">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://pouralex.houss.in/decouvrir/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Rebond : le commerce à reprendre est peut-être dans le journal">
+<meta property="og:description" content="Une ville en carton où les épingles tombent quand une annonce légale répond à votre recherche.">
+<meta property="og:url" content="https://pouralex.houss.in/decouvrir/">
+<meta property="og:image" content="https://pouralex.houss.in/decouvrir/partage.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Maquette en carton d’une ville fortifiée en étoile, piquée d’épingles de couleur.">
+<meta name="twitter:card" content="summary_large_image">
+<script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("anime");try{if(localStorage.getItem("rebond-decouvrir-theme")==="sombre")document.documentElement.dataset.theme="sombre"}catch(e){}</script>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<a class="saut" href="#lecture">Passer la maquette</a>
+<header>
+  <a class="marque" href="#haut">Rebond</a>
+  <nav aria-label="Navigation principale">
+    <a href="#lecture">Lire une annonce</a>
+    <a href="#nombres">Les vrais nombres</a>
+    <a href="https://github.com/jul1n/rebond-veille">Code</a>
+    <button type="button" id="theme" hidden>Thème sombre</button>
+  </nav>
+</header>
+
+<main id="haut">
+  <div class="recit" id="recit">
+    <div class="plateau" id="plateau">
+      <div class="scene" id="scene"><img class="repli" src="plan.svg" width="1140" height="1100" alt="Plan en carton de Neuf-Brisach : une ville en damier dans une enceinte en étoile. Six bâtiments sont colorés."></div>
+      <p class="bulle" id="bulle" hidden></p>
+      <article class="fiche" id="fiche" tabindex="-1" aria-labelledby="fiche-nom" hidden></article>
+      <div class="regie" id="regie" hidden>
+        <div class="rangee">
+          <div class="puces" role="group" aria-label="Procédures à garder">
+            <label><input type="checkbox" name="proc" value="liquidation" form="filtres"><span><i style="--c:#c01c1c">L</i>Liquidation</span></label>
+            <label><input type="checkbox" name="proc" value="redressement" form="filtres"><span><i style="--c:#b34700">R</i>Redressement</span></label>
+            <label><input type="checkbox" name="proc" value="sauvegarde" form="filtres"><span><i style="--c:#1d55c9">S</i>Sauvegarde</span></label>
+            <label><input type="checkbox" name="proc" value="autres" form="filtres"><span><i style="--c:#1b6a3c">A</i>Autres</span></label>
+          </div>
+          <div class="vues"><button type="button" data-tour="0.4" aria-label="Tourner la maquette vers la gauche">↶</button><button type="button" data-tour="-0.4" aria-label="Tourner la maquette vers la droite">↷</button></div>
+        </div>
+        <div class="rangee">
+          <button type="button" class="principal" id="suivant">Bulletin suivant</button>
+          <label class="regle"><span><span class="large">Annonces parues</span><span class="etroit">Parues</span> jusqu’au <b id="date"></b></span><input type="range" id="jour" min="1" max="15" value="3"></label>
+          <p class="compte"><b id="nombre">4</b> <span id="compte"></span></p>
+        </div>
+      </div>
+    </div>
+
+    <form id="filtres" class="planches">
+      <section class="etape"><div class="carte cartouche">
+        <h1>Le commerce à reprendre est <span class="lie">peut-être</span> dans le journal</h1>
+        <p><span class="large">Chaque semaine, le BODACC publie des milliers d’annonces légales. </span>Rebond <span class="etroit">lit les annonces légales du BODACC et </span>y cherche les commerces de votre ville et de votre métier.</p>
+        <p class="geste">Faites paraître un bulletin, touchez une épingle, tournez la ville.</p>
+        <p class="etroit">Bâtiments réels (© OpenStreetMap), commerces inventés.</p>
+        <dl><div><dt>Bâtiments</dt><dd>réels, Neuf-Brisach,<br>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></dd></div><div><dt>Commerces</dt><dd>inventés, placés au hasard</dd></div><div><dt>Hauteurs</dt><dd>estimées, relief × 1,55</dd></div></dl>
+      </div></section>
+
+      <section class="etape"><div class="carte">
+        <h2>Un mois de parutions, tout mélangé</h2>
+        <p>Vous faites défiler les jours : les épingles tombent, liquidations, ventes, clôtures, tous métiers confondus.</p>
+        <p>Ici, 22 annonces d’exemple. Le vrai BODACC en compte 51,9 millions, toutes catégories réunies.</p>
+      </div></section>
+
+      <section class="etape"><div class="carte">
+        <h2>D’abord, la procédure</h2>
+        <p>Rebond ne garde que les ouvertures de procédure : c’est là qu’un repreneur peut encore se manifester. Changez le type d’annonce, ou les couleurs sous la maquette.</p>
+        <fieldset class="choix"><legend>Type d’annonce</legend>
+          <label><input type="radio" name="famille" value="collective" checked> Procédures collectives</label>
+          <label><input type="radio" name="famille" value="vente"> Ventes et cessions</label>
+          <label><input type="radio" name="famille" value="all_families"> Toutes les annonces</label>
+        </fieldset>
+      </div></section>
+
+      <section class="etape"><div class="carte">
+        <h2>Puis le métier</h2>
+        <p>Le BODACC ne dit pas ce que vend une boutique. Rebond retrouve son code NAF dans l’annuaire public des entreprises.</p>
+        <fieldset class="choix"><legend>Métiers gardés</legend><div id="metiers"></div></fieldset>
+      </div></section>
+
+      <section class="etape"><div class="carte">
+        <h2>Reste une adresse, et son annonce</h2>
+        <p id="resume">Boulangerie Exemple, redressement paru le 3 mars.</p>
+        <p>Une procédure ne prouve pas que la boutique est à vendre. C’est une piste, à vérifier vite : les offres ont une date limite.</p>
+        <div class="pas" id="pas" hidden><button type="button" class="second" data-pas="-1">Précédente</button><button type="button" class="second" data-pas="1">Suivante</button></div>
+      </div></section>
+
+      <section class="etape"><div class="carte">
+        <h2>L’annonce, champ par champ</h2>
+        <p>Les champs sont ceux du vrai BODACC, le contenu est inventé. Touchez une bande.</p>
+        <div class="champs" id="champs">
+          <dl><dt>familleavis_lib</dt><dd>Procédures collectives</dd><dt>tribunal</dt><dd>Greffe du tribunal de commerce de Ville-Modèle</dd><dt>commercant</dt><dd>Boulangerie Exemple</dd><dt>jugement.nature</dt><dd>Jugement d’ouverture d’une procédure de redressement judiciaire</dd></dl>
+        </div>
+        <p class="note-champ" id="note-champ" role="status"></p>
+      </div></section>
+
+      <section class="etape derniere"><div class="carte">
+        <h2>Repliez, changez de ville</h2>
+        <p>La maquette retourne à plat. Dans l’outil, la région, le département, la ville, les dates et les métiers se changent d’un geste : la même méthode sert partout en France.</p>
+        <p><a class="principal" href="#reprendre">Le reprendre pour votre ville</a></p>
+      </div></section>
+    </form>
+  </div>
+
+  <section class="retenues" id="retenues">
+    <h2>Le résultat de votre recherche</h2>
+    <p class="chapo">La plus récente d’abord, comme dans l’outil. Commerces inventés.</p>
+    <div class="defile" tabindex="0" role="region" aria-label="Tableau des annonces retenues">
+      <table>
+        <thead><tr><th scope="col">Parution</th><th scope="col">Commerce</th><th scope="col">Activité</th><th scope="col">Procédure</th><th scope="col">Mandataire</th></tr></thead>
+        <tbody id="lignes">
+          <tr><td>4 mars</td><td>Fromages d’Essai</td><td>47.29Z</td><td>Redressement</td><td>Scp Gabarit</td></tr>
+          <tr><td>3 mars</td><td>Boulangerie Exemple</td><td>10.71C</td><td>Redressement</td><td>Selarl Spécimen</td></tr>
+          <tr><td>2 mars</td><td>Librairie Spécimen</td><td>47.61Z</td><td>Redressement</td><td>Selarl Spécimen</td></tr>
+          <tr><td>2 mars</td><td>Fleurs Fictives</td><td>47.76Z</td><td>Liquidation</td><td>Scp Gabarit</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <details id="question" hidden><summary>La question que Rebond enverrait au BODACC</summary><code id="clause"></code></details>
+  </section>
+
+  <section class="lecture" id="lecture">
+    <h2>À qui s’adresser ? C’est écrit dans l’annonce</h2>
+    <p class="chapo">Bail, loyer, date limite des offres : il faut les demander au professionnel nommé par le tribunal. Rebond cherche son nom dans le texte. Réécrivez cette annonce inventée, la vraie règle de l’outil la relit à chaque lettre. Elle peut se tromper : gardez un œil sur le texte.</p>
+    <div class="etabli">
+      <div>
+        <label for="texte">Texte de l’annonce</label>
+        <textarea id="texte" rows="6" spellcheck="false">Jugement prononçant l’ouverture d’une procédure de liquidation judiciaire, désignant liquidateur SELARL Spécimen, 1 rue de l’Exemple. Les créances sont à déclarer dans les deux mois.</textarea>
+        <div class="essais" id="essais" hidden>
+          <button type="button" class="second" data-essai="0">Une liquidation</button>
+          <button type="button" class="second" data-essai="1">Un redressement</button>
+          <button type="button" class="second" data-essai="2">Un texte sans nom</button>
+        </div>
+      </div>
+      <div class="lu" aria-live="polite">
+        <p class="surligne" id="surligne">Jugement prononçant l’ouverture d’une procédure de <mark>liquidation</mark> judiciaire, désignant liquidateur <mark>SELARL Spécimen</mark>, 1 rue de l’Exemple. Les créances sont à déclarer dans les deux mois.</p>
+        <dl><div><dt>Procédure</dt><dd id="lu-proc">Liquidation</dd></div><div><dt>Mandataire</dt><dd id="lu-nom">Selarl Spécimen</dd></div></dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="nombres" id="nombres">
+    <h2 id="nombres-titre">En un an, 53 847 ouvertures de liquidation sont parues</h2>
+    <p class="chapo">Ces nombres-là sont vrais : France entière, de décembre 2025 à novembre 2026, comptés avec la règle de tri de Rebond. Une feuille de carton vaut cent annonces.</p>
+    <div class="choix ligne" id="series" role="group" aria-label="Procédure comptée" hidden>
+      <button type="button" data-serie="liquidation" aria-pressed="true">Liquidations</button><button type="button" data-serie="redressement" aria-pressed="false">Redressements</button><button type="button" data-serie="sauvegarde" aria-pressed="false">Sauvegardes</button>
+    </div>
+    <ol class="piles" id="piles"><li>Décembre 2025 : 5 257</li><li>Janvier 2026 : 4 231</li><li>Février : 4 946</li><li>Mars : 4 510</li><li>Avril : 5 288</li><li>Mai : 4 072</li><li>Juin : 4 570</li><li>Juillet : 4 584</li><li>Août : 1 968</li><li>Septembre : 4 350</li><li>Octobre : 5 505</li><li>Novembre : 4 566</li></ol>
+    <p class="source">Source : <a href="https://bodacc-datadila.opendatasoft.com/explore/dataset/annonces-commerciales/">BODACC, DILA</a>, relevé du 25 décembre 2026. Une même annonce peut compter dans deux catégories.</p>
+  </section>
+
+  <section class="occasions">
+    <div><h2>En redressement, la boutique tourne encore</h2><p>Le tribunal cherche une solution. Un repreneur peut proposer de reprendre le fonds, le bail, le stock et les salariés.</p></div>
+    <div><h2>En liquidation, on vend souvent par morceaux</h2><p>L’activité s’arrête, en général. Le liquidateur vend le fonds, le droit au bail, le stock ou le matériel. C’est surtout une façon d’obtenir un emplacement.</p></div>
+  </section>
+
+  <section class="reprendre" id="reprendre">
+    <div>
+      <h2>Reprenez-le pour votre ville</h2>
+      <p>Une page web, sans compte à créer. Vos réglages restent dans votre navigateur. Un relevé quotidien, à adapter à votre secteur, alimente aussi un flux RSS.</p>
+      <pre tabindex="0" aria-label="Commandes d’installation"><code>git clone https://github.com/jul1n/rebond-veille
+cd rebond-veille
+npm ci
+npm run dev</code></pre>
+      <p><a class="principal" href="https://github.com/jul1n/rebond-veille">Voir le code</a></p>
+      <p class="source">Code sous licence MIT, Node.js 22 conseillé.</p>
+    </div>
+    <div>
+      <h2>Ce qu’il ne vous dira pas</h2>
+      <ul>
+        <li><b>Si c’est à vendre.</b> Une procédure ne prouve ni une vente en cours ni un local libre.</li>
+        <li><b>Le loyer ou la surface.</b> L’annonce d’ouverture ne les donne pas.</li>
+        <li><b>Le métier à coup sûr.</b> Le code NAF déclaré ne correspond pas toujours à la boutique.</li>
+        <li><b>Tout, d’un seul coup.</b> Avec le tri par métier, une recherche examine au plus 2 000 annonces.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+<footer>
+  <p>Bâtiments, murs et rues : © <a href="https://www.openstreetmap.org/copyright">les contributeurs d’OpenStreetMap</a>, licence <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>. Aucun lien entre ces bâtiments et les commerces inventés. Maquette affichée avec <a href="vendor/three-LICENSE.txt">Three.js</a>. <a href="CREDITS.md">Crédits complets</a>.</p>
+  <p>Rebond n’est pas un service de l’État. Les annonces officielles se lisent sur <a href="https://www.bodacc.fr/">bodacc.fr</a>. Cette page ne l’interroge pas.</p>
+</footer>
+</body>
+</html>
